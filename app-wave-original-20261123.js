@@ -753,7 +753,7 @@ function home() {
   app.className = ''; if (window.RPG) RPG.unmount();
   if (!MAMA && window.RPG && RPG.dailyStudyReward) RPG.dailyStudyReward(now().slice(0, 10), todaySolved());
   if (!MAMA && window.RPG && RPG.visitBonus) RPG.visitBonus(now().slice(0,10));
-  if (!MAMA && window.RPG && RPG.lifeSync) RPG.lifeSync(stats,now().slice(0,10),todaySolved());
+  if (window.RPG && RPG.lifeSync) RPG.lifeSync(stats,now().slice(0,10),todaySolved());
   const all = qs();
   const subs = SUBJECTS.filter(s => all.some(q => q.subject === s));
   if (filter !== '全部' && filter !== 'ちず' && filter !== 'かく' && !subs.includes(filter)) filter = '全部';
@@ -1189,7 +1189,7 @@ function record(q, ok, picked, skipped) {
   queue.rows.push(row);
   save(LS_Q, queue);
   addTodaySolved(day);
-  if (!MAMA && window.RPG && RPG.lifeSync) RPG.lifeSync(stats,day,todaySolved());
+  if (window.RPG && RPG.lifeSync) RPG.lifeSync(stats,day,todaySolved());
   // ママ・風助とも、正解した1問につきペットのエサ購入ポイントを1付与。
   if (ok && window.RPG && RPG.earnFoodPoint) RPG.earnFoodPoint(row.rid);
   if (window.RPG) RPG.onAnswer(q, ok, row.rid, S);
