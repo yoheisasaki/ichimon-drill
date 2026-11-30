@@ -22390,7 +22390,13 @@
       "src": "コンパス 社会 後期第11回 p41〜44",
       "from": "ママ",
       "added": "2026-12-01",
-      "exp": "{新潟県|にいがたけん}：{小千谷|おぢや}ちぢみは{麻|あさ}の{織物|おりもの}。雪さらしで布を白くし、色をあざやかにする。"
+      "exp": "{新潟県|にいがたけん}：{小千谷|おぢや}ちぢみは{麻|あさ}の{織物|おりもの}。雪さらしで布を白くし、色をあざやかにする。",
+      "photo": {
+        "file": "Ramie fabric from Japan.jpg",
+        "sourceName": "Yasuo Kida / Wikimedia Commons / CC BY 2.0",
+        "label": "参考写真",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ramie_fabric_from_Japan.jpg"
+      }
     },
     {
       "id": "sha-20261201-11-23",
@@ -22451,7 +22457,13 @@
       "src": "コンパス 社会 後期第11回 p41〜44",
       "from": "ママ",
       "added": "2026-12-01",
-      "exp": "{富山県|とやまけん}。"
+      "exp": "{高岡銅器|たかおかどうき}は{富山県|とやまけん}の{高岡市|たかおかし}の{伝統的工芸品|でんとうてきこうげいひん}。{花器|かき}や{銅像|どうぞう}などがつくられるよ。",
+      "photo": {
+        "file": "Takaoka Daibutsu 2011-07-15 01.jpg",
+        "sourceName": "柑橘類 / Wikimedia Commons / CC BY-SA 3.0",
+        "label": "参考写真",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Takaoka_Daibutsu_2011-07-15_01.jpg"
+      }
     },
     {
       "id": "sha-20261201-11-26",
@@ -22600,8 +22612,8 @@
       "test": "placement20270123",
       "subject": "社会",
       "unit": "新潟・富山",
-      "q": "{新潟県|にいがたけん}の伝統的な{麻|あさ}の{織物|おりもの}は？",
-      "a": "{小千谷|おぢや}ちぢみ",
+      "q": "{新潟県|にいがたけん}のこの{伝統的工芸品|でんとうてきこうげいひん}は？",
+      "a": "{小千谷ちぢみ|おぢやちぢみ}",
       "choices": [
         "{結城紬|ゆうきつむぎ}",
         "{加賀友禅|かがゆうぜん}",
@@ -22610,14 +22622,20 @@
       "src": "コンパス 社会 後期第11回 p41〜44",
       "from": "ママ",
       "added": "2026-12-01",
-      "exp": "{新潟県|にいがたけん}：{小千谷|おぢや}ちぢみは{麻|あさ}の{織物|おりもの}。雪さらしで布を白くし、色をあざやかにする。"
+      "exp": "{新潟県|にいがたけん}：{小千谷|おぢや}ちぢみは{麻|あさ}の{織物|おりもの}。雪さらしで布を白くし、色をあざやかにする。",
+      "photo": {
+        "file": "Ramie fabric from Japan.jpg",
+        "sourceName": "Yasuo Kida / Wikimedia Commons / CC BY 2.0",
+        "label": "参考写真",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ramie_fabric_from_Japan.jpg"
+      }
     },
     {
       "id": "sha-20261201-11-34",
       "test": "placement20270123",
       "subject": "社会",
       "unit": "新潟・富山",
-      "q": "{富山県|とやまけん}{高岡市|たかおかし}の伝統的な{銅|どう}の工芸品は？",
+      "q": "{富山県|とやまけん}で、このような{銅像|どうぞう}もつくられる{伝統的工芸品|でんとうてきこうげいひん}は？",
       "a": "{高岡銅器|たかおかどうき}",
       "choices": [
         "{九谷焼|くたにやき}",
@@ -22627,7 +22645,13 @@
       "src": "コンパス 社会 後期第11回 p41〜44",
       "from": "ママ",
       "added": "2026-12-01",
-      "exp": "{高岡銅器|たかおかどうき}。"
+      "exp": "{高岡銅器|たかおかどうき}は{富山県|とやまけん}の{高岡市|たかおかし}の{伝統的工芸品|でんとうてきこうげいひん}。{花器|かき}や{銅像|どうぞう}などがつくられるよ。",
+      "photo": {
+        "file": "Takaoka Daibutsu 2011-07-15 01.jpg",
+        "sourceName": "柑橘類 / Wikimedia Commons / CC BY-SA 3.0",
+        "label": "参考写真",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Takaoka_Daibutsu_2011-07-15_01.jpg"
+      }
     },
     {
       "id": "sha-20261201-11-35",
