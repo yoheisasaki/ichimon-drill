@@ -4,6 +4,12 @@
   const m = factory();
   if (typeof module === 'object' && module.exports) module.exports = m; else root.RPGData = m;
 })(typeof self !== 'undefined' ? self : this, function () {
+  // ---------- インフレの物差し（数字は大きく、かかる問題数は一定） ----------
+  // SC(x)：戦闘能力の倍率（x＝レベル相当）。E(x)：1問あたりのEXP・コインの倍率。3%・4%ずつ複利で伸びる
+  const SC = x => 15 * Math.pow(1.03, Math.min(x, 130) - 1) * (1 + Math.max(0, x - 130) / 65);
+  const E = x => Math.pow(1.04, Math.min(x, 200) - 1) * (1 + Math.max(0, x - 200) / 100);
+  const heroEq = L => 1 + 4.75 * Math.sqrt(Math.max(0, L - 1));   // 主人公Lvを「成長式の基準レベル」に直す
+  const xOfG = g => 1 + 0.33 * g;                                  // 昔の道のり番号 g（0〜300）→ レベル相当
   const ELEMENTS = ['fire', 'ice', 'thunder', 'water', 'light'];
   const EL_NAME = { fire: '炎', ice: '氷', thunder: '雷', water: '水', light: '光' };
 
@@ -306,7 +312,10 @@
     }
   ];
   // 区間：道中は 3地点×3区間=9体、ボスは標準3冒険（HP継続）。1章=12冒険×6地域=72
-  const SEG = 3, bossSteps = r => (r.ch === 1 ? 3 : 4), normalSteps = r => r.points.length * SEG;
+  // ペース（1日20問＝2冒険）：通常は「敵の数・地点の数の多いほう」を1冒険ずつ（全ての敵・地点が道のりに出る）。ボスは第1章1・第2章3・第3章4冒険（途中で倒せば残りは飛ばす）
+  // 第1章6×(5+1)＝36、第2章6×(4+3)＝42、第3章6×(6+4)＝60。全138区間（ボスを早く倒すぶんを引いて約120冒険＝約2か月）
+  const SEG = 1, bossSteps = r => (r.ch === 1 ? 1 : r.ch === 2 ? 3 : 4), normalSteps = r => Math.max(r.points.length, r.enemies.length);
+  const GO = 2.5, BOSS_HP_K = { 1: 0.33, 2: 0.6, 3: 0.75 };
   // 敵の基準能力値は「道のり番号 g」の曲線。第1章（g<72）は主人公の育ち方（rpg/tools/sim.js --steps）から作成。第2・3章は仮（D-21）
   const G1 = 72, CH23 = { hp: 4.0, atk: 0.20, def: 0.08 };
   const CURVE = {
@@ -314,7 +323,8 @@
     atk: g => g < G1 ? 1.3 * (5 + 0.19 * g) : 1.3 * (5 + 0.19 * G1) + CH23.atk * (g - G1),
     def: g => g < G1 ? 2 + 0.35 * g : 2 + 0.35 * G1 + CH23.def * (g - G1)
   };
-  function statsAt(e, g) { return { hp: Math.round(CURVE.hp(g) * e.hp), atk: Math.max(1, Math.round(CURVE.atk(g) * e.atk)), def: Math.round(CURVE.def(g) * (e.def > 0 ? e.def : 0.5)) }; }
+  // g は「昔の道のり番号」（0〜300）。新しい道のりは GO 倍して渡す。SC で桁を上げる
+  function statsAt(e, g) { const sc = SC(xOfG(g)); return { hp: Math.round(CURVE.hp(g) * e.hp * sc), atk: Math.max(1, Math.round(CURVE.atk(g) * e.atk * sc)), def: Math.round(CURVE.def(g) * (e.def > 0 ? e.def : 0.5) * sc) }; }
   const ENEMIES = {};
   REGIONS.forEach((r, i) => {
     r.idx = i;
@@ -326,11 +336,11 @@
   REGIONS.forEach((r, ri) => {
     REGION_START.push(ROUTE.length);
     const nn = normalSteps(r), nb = bossSteps(r), base = ROUTE.length;
-    for (let s = 0; s < nn; s++) { const e = r.enemies[s % r.enemies.length], g = base + s; ROUTE.push({ g, region: ri, step: s, point: r.points[Math.floor(s / SEG)], seg: (s % SEG) + 1, enemy: e.id, boss: false, stats: statsAt(e, g) }); }
-    for (let s = 0; s < nb; s++) { const g = base + nn + s; ROUTE.push({ g, region: ri, step: nn + s, point: r.name + 'のボス', seg: s + 1, enemy: r.boss.id, boss: true, stats: statsAt(r.boss, g) }); }
+    for (let s = 0; s < nn; s++) { const e = r.enemies[s % r.enemies.length], g = base + s; ROUTE.push({ g, region: ri, step: s, point: r.points[Math.floor(s * r.points.length / nn)], seg: s - Math.ceil(Math.floor(s * r.points.length / nn) * nn / r.points.length) + 1, enemy: e.id, boss: false, stats: statsAt(e, g * GO) }); }
+    for (let s = 0; s < nb; s++) { const g = base + nn + s, st = statsAt(r.boss, g * GO); st.hp = Math.round(st.hp * BOSS_HP_K[r.ch]); ROUTE.push({ g, region: ri, step: nn + s, point: r.name + 'のボス', seg: s + 1, enemy: r.boss.id, boss: true, stats: st }); }
   });
   REGION_START.push(ROUTE.length);
-  const STEPS_OF = REGIONS.map((r, i) => REGION_START[i + 1] - REGION_START[i]);
+  const STEPS_OF = REGIONS.map((r, i) => REGION_START[i + 1] - REGION_START[i]), NORMAL_OF = REGIONS.map(normalSteps);
 
   // ---------- 装備 ----------
   const RANK_NAME = ['I', 'II', 'III', 'IV', 'V', 'VI'];
@@ -352,14 +362,17 @@
     shieldorn: ['小さな盾飾り', '鉄の盾飾り', '銀の盾飾り', '鋼の盾飾り', '星鉄の盾飾り', '天空の盾飾り'],
     ring: ['灯石の指輪', '琥珀の指輪', '銀の指輪', '翠玉の指輪', '星の指輪', '暁の指輪']
   };
+  // 装備の強さ・値段のインフレ：ランクごとの倍率（そのランクが開く頃の主人公レベルの SC・E に合わせる）
+  const RANK_X = [1, 14, 26, 45, 65, 80], RANK_SC = RANK_X.map(x => Math.round(SC(x))), RANK_PS = RANK_X.map(x => 2.3 * E(x));
+  const sc = (v, r) => Math.round(v * RANK_SC[r]), pr = (v, r) => Math.max(10, Math.round(v * RANK_PS[r] / 10) * 10);
   const ITEMS = {};
-  function add(it) { ITEMS[it.id] = it; }
+  function add(it) { it.tier = it.tier || 'N'; ITEMS[it.id] = it; }
   for (let r = 0; r < 6; r++) {
-    Object.keys(WNAMES).forEach(c => add({ id: `w_${c}_${r + 1}`, slot: 'weapon', cat: c, wish: c, rank: r + 1, rarity: 'normal', name: WNAMES[c][r], atk: WATK[r], price: WPRICE[r] }));
-    Object.keys(ANAMES).forEach(c => add({ id: `a_${c}_${r + 1}`, slot: 'armor', cat: c, wish: 'armor', rank: r + 1, rarity: 'normal', name: ANAMES[c][r], def: ADEF[r], price: APRICE[r], fx: c === 'heavy' ? { hpPct: 0.05 } : c === 'light' ? { firstReduce: 0.10 } : { healBonus: 0.10 } }));
-    add({ id: `x_charm_${r + 1}`, slot: 'acc', cat: 'charm', wish: 'acc', rank: r + 1, rarity: 'normal', name: XNAMES.charm[r], price: XPRICE[r], fx: { hpPct: 0.10 + 0.02 * r } });
-    add({ id: `x_shieldorn_${r + 1}`, slot: 'acc', cat: 'shieldorn', wish: 'acc', rank: r + 1, rarity: 'normal', name: XNAMES.shieldorn[r], price: XPRICE[r], fx: { reduce: 0.05 + 0.01 * r } });
-    add({ id: `x_ring_${r + 1}`, slot: 'acc', cat: 'ring', wish: 'acc', rank: r + 1, rarity: 'normal', name: XNAMES.ring[r], price: XPRICE[r], fx: { firstSkill: 0.10 + 0.02 * r } });
+    Object.keys(WNAMES).forEach(c => add({ id: `w_${c}_${r + 1}`, slot: 'weapon', cat: c, wish: c, rank: r + 1, rarity: 'normal', name: WNAMES[c][r], atk: sc(WATK[r], r), price: pr(WPRICE[r], r) }));
+    Object.keys(ANAMES).forEach(c => add({ id: `a_${c}_${r + 1}`, slot: 'armor', cat: c, wish: 'armor', rank: r + 1, rarity: 'normal', name: ANAMES[c][r], def: sc(ADEF[r], r), price: pr(APRICE[r], r), fx: c === 'heavy' ? { hpPct: 0.05 } : c === 'light' ? { firstReduce: 0.10 } : { healBonus: 0.10 } }));
+    add({ id: `x_charm_${r + 1}`, slot: 'acc', cat: 'charm', wish: 'acc', rank: r + 1, rarity: 'normal', name: XNAMES.charm[r], price: pr(XPRICE[r], r), fx: { hpPct: 0.10 + 0.02 * r } });
+    add({ id: `x_shieldorn_${r + 1}`, slot: 'acc', cat: 'shieldorn', wish: 'acc', rank: r + 1, rarity: 'normal', name: XNAMES.shieldorn[r], price: pr(XPRICE[r], r), fx: { reduce: 0.05 + 0.01 * r } });
+    add({ id: `x_ring_${r + 1}`, slot: 'acc', cat: 'ring', wish: 'acc', rank: r + 1, rarity: 'normal', name: XNAMES.ring[r], price: pr(XPRICE[r], r), fx: { firstSkill: 0.10 + 0.02 * r } });
   }
   // レア（基礎値×1.1＋固定効果1つ）。60品すべて正式名（オリジナル。ランク順に 若葉→琥珀→月→氷→星→暁 の意匠）。同じ itemId で 一覧・入手・装備・手持ち・アイコンをつなぐ
   const RARE_NAMES = {
@@ -379,29 +392,56 @@
   for (let r = 0; r < 6; r++) {
     ['sword', 'staff', 'dagger', 'bow'].forEach(c => {
       const base = ITEMS[`w_${c}_${r + 1}`];
-      add({ id: `rw_${c}_${r + 1}`, slot: 'weapon', cat: c, wish: c, rank: r + 1, rarity: 'rare', name: RARE_NAMES[c][r], atk: Math.round(base.atk * 1.1), price: base.price, fx: r === 0 ? RARE_I_FX[c] : RARE_FX[c](r) });
+      add({ id: `rw_${c}_${r + 1}`, slot: 'weapon', cat: c, wish: c, rank: r + 1, tier: 'R', rarity: 'rare', name: RARE_NAMES[c][r], atk: Math.round(base.atk * 1.1), price: base.price, fx: r === 0 ? RARE_I_FX[c] : RARE_FX[c](r) });
     });
     ['heavy', 'light', 'robe'].forEach(c => {
       const base = ITEMS[`a_${c}_${r + 1}`];
-      add({ id: `ra_${c}_${r + 1}`, slot: 'armor', cat: c, wish: 'armor', rank: r + 1, rarity: 'rare', name: RARE_NAMES[c][r], def: Math.round(base.def * 1.1), price: base.price, fx: RARE_FX[c](r) });
+      add({ id: `ra_${c}_${r + 1}`, slot: 'armor', cat: c, wish: 'armor', rank: r + 1, tier: 'R', rarity: 'rare', name: RARE_NAMES[c][r], def: Math.round(base.def * 1.1), price: base.price, fx: RARE_FX[c](r) });
     });
     ['charm', 'shieldorn', 'ring'].forEach(c => {
       const base = ITEMS[`x_${c}_${r + 1}`];
-      add({ id: `rx_${c}_${r + 1}`, slot: 'acc', cat: c, wish: 'acc', rank: r + 1, rarity: 'rare', name: RARE_NAMES[c][r], price: base.price, fx: RARE_FX[c](r) });
+      add({ id: `rx_${c}_${r + 1}`, slot: 'acc', cat: c, wish: 'acc', rank: r + 1, tier: 'R', rarity: 'rare', name: RARE_NAMES[c][r], price: base.price, fx: RARE_FX[c](r) });
     });
   }
-  const START_WEAPON = { id: 'w_start', slot: 'weapon', cat: 'any', wish: 'sword', rank: 0, rarity: 'normal', name: 'はじまりの武器', atk: 3, price: 0 };
+  // ---------- ガチャ装備：属性8 × 既存の通常装備60 ＝ 480種（既存IDは残して足すだけ。アイコンは art の既存絵を色づけで使う） ----------
+  const ATTRS = [['fire', 'ほのお', '#ff5a3c', 'fire'], ['ice', 'こおり', '#6fd3ff', 'ice'], ['thunder', 'かみなり', '#ffd23c', 'thunder'], ['light', 'ひかり', '#fff3a0', 'light'], ['dark', 'やみ', '#7a4fb8', null], ['wind', 'かぜ', '#5fe0a0', null], ['water', 'みず', '#3c8cff', 'water'], ['earth', 'つち', '#b08a4a', null]];
+  const TIERS = ['N', 'R', 'SR', 'SSR', 'UR'];
+  const TIER_MULT = { N: 1, R: 1.25, SR: 1.5, SSR: 2, UR: 3 }, TIER_FX = { N: 1, R: 1.15, SR: 1.3, SSR: 1.5, UR: 1.8 };
+  const TIER_ROT = ['R', 'SR', 'SR', 'SSR', 'SSR', 'UR'];   // 同じ（種類×ランク）の属性が R・SR・SSR・UR にばらける
+  const CAT_WORD = { sword: 'つるぎ', staff: 'つえ', dagger: 'たんけん', bow: 'ゆみ', heavy: 'よろい', light: 'かるよろい', robe: 'ろーぶ', charm: 'おまもり', shieldorn: 'たてかざり', ring: 'ゆびわ' };
+  const RANK_ADJ = ['ちいさな', 'かたい', 'するどい', 'かがやく', 'でんせつの', 'しんわの'];
+  const CAT_ORDER = ['sword', 'staff', 'dagger', 'bow', 'heavy', 'light', 'robe', 'charm', 'shieldorn', 'ring'];
+  const scaleFxBy = (fx, k) => { if (!fx) return fx; const o = {}; Object.keys(fx).forEach(key => { o[key] = Array.isArray(fx[key]) ? fx[key] : Math.round(fx[key] * k * 1000) / 1000; }); return o; };
+  for (let r = 0; r < 6; r++) {
+    CAT_ORDER.forEach((c, ci) => {
+      const baseId = ['sword', 'staff', 'dagger', 'bow'].includes(c) ? `w_${c}_${r + 1}` : ['heavy', 'light', 'robe'].includes(c) ? `a_${c}_${r + 1}` : `x_${c}_${r + 1}`, base = ITEMS[baseId];
+      ATTRS.forEach((a, ai) => {
+        const tier = TIER_ROT[(ai + ci + r) % 6], it = { id: `g_${a[0]}_${baseId}`, slot: base.slot, cat: c, wish: base.wish, rank: r + 1, rarity: 'gacha', tier, attr: a[0], color: a[2], art: baseId, name: `${RANK_ADJ[r]} ${a[1]}の ${CAT_WORD[c]}`, price: base.price };
+        if (base.atk != null) it.atk = Math.round(base.atk * TIER_MULT[tier]);
+        if (base.def != null) it.def = Math.round(base.def * TIER_MULT[tier]);
+        let fx = scaleFxBy(base.fx, TIER_FX[tier]);
+        if (base.slot === 'weapon' && a[3]) fx = Object.assign({}, fx, { elemAdd: [a[3], 0.15] });
+        if (fx) it.fx = fx;
+        ITEMS[it.id] = it;
+      });
+    });
+  }
+  // つよさ pw（武器=攻撃・防具=防御・アクセ=ランク基準×ティア倍率）。ガチャの「今の最強以上」の比べに使う
+  const XBASE = [6, 10, 15, 21, 28, 36];
+  Object.keys(ITEMS).forEach(id => { const it = ITEMS[id]; it.pw = it.atk != null ? it.atk : it.def != null ? it.def : it.rank ? Math.round(sc(XBASE[it.rank - 1], it.rank - 1) * (it.rarity === 'rare' ? 1.1 : TIER_MULT[it.tier] || 1)) : 0; });
+  const START_WEAPON = { id: 'w_start', slot: 'weapon', cat: 'any', wish: 'sword', rank: 0, rarity: 'normal', tier: 'N', name: 'はじまりの武器', atk: sc(3, 0), pw: sc(3, 0), price: 0 };
   ITEMS.w_start = START_WEAPON;
-  ITEMS.x_study_cloak = { id: 'x_study_cloak', slot: 'acc', cat: 'charm', wish: 'acc', rank: 1, rarity: 'rare', name: '学びのマント', price: 300, fx: { hpPct: 0.15 } };
+  ITEMS.x_study_cloak = { id: 'x_study_cloak', slot: 'acc', cat: 'charm', wish: 'acc', rank: 1, rarity: 'rare', tier: 'R', pw: sc(XBASE[0], 0), name: '学びのマント', price: pr(300, 0), fx: { hpPct: 0.15 } };
   // 強化：+1ごとに基準性能+7.5%（最大+8。必ず成功）。レア補正（約+10%）は店売りの基準値に加算。基準値＝同ランク・同系統の通常品
-  const ENH_MAX = 8, ENH_STEP = 0.075;
+  const ENH_MAX = 8, ENH_STEP = 0.075, STACK_MAX = 99, STACK_STEP = 0.03;
   function enhBase(it) { const n = it.rarity === 'rare' ? ITEMS[it.id.replace(/^r/, '')] : it; return n || it; }
   function enhBonus(it, lv) {   // 武器の攻撃・防具の防御に加える値
     if (!it || !lv || !it.rank) return 0; const b = enhBase(it);
     return Math.round((b.atk || b.def || 0) * ENH_STEP * lv);
   }
+  const PET_IDS = ['dragon', 'wolf', 'slime', 'mole', 'bird', 'fox', 'cat', 'penguin'];   // 出会う順（rpg-life.js の PETS と同じID）
   const WISH_LIST = ['sword', 'staff', 'dagger', 'bow', 'armor', 'acc'];
   const WISH_NAME = { sword: '剣', staff: '杖', dagger: '短剣', bow: '弓', armor: '防具', acc: 'アクセサリー' };
 
-  return { ELEMENTS, EL_NAME, JOBS, JOB_IDS, FIRST_JOB, SKILLS, SKILLS_OF, PASSIVES, REGIONS, ENEMIES, ROUTE, REGION_START, STEPS_OF, CH23, CURVE, statsAt, ITEMS, ENH_MAX, ENH_STEP, enhBonus, RANK_NAME, WISH_LIST, WISH_NAME, START_WEAPON };
+  return { ELEMENTS, EL_NAME, JOBS, JOB_IDS, FIRST_JOB, SKILLS, SKILLS_OF, PASSIVES, REGIONS, ENEMIES, ROUTE, REGION_START, STEPS_OF, CH23, CURVE, statsAt, ITEMS, PET_IDS, STACK_MAX, STACK_STEP, NORMAL_OF, SC, E, heroEq, xOfG, SEG, GO, RANK_SC, RANK_PS, ATTRS, TIERS, TIER_MULT, ENH_MAX, ENH_STEP, enhBonus, RANK_NAME, WISH_LIST, WISH_NAME, START_WEAPON };
 });

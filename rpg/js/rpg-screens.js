@@ -11,8 +11,8 @@
   const save = () => RPG.save;
   const UI = { lifeRecipe:'pet',lifeRemove:false,lifeMode:'blocks',lifeBlock:'wood',lifeWalk:false, shopAll: false, screen: 'home', params: {}, eq: null, slot: 'weapon', shopTab: 'weapon', confirm: null, tier: 'base', sel: null, tactic: null, look: null, name: '', codexTab: 'enemy', msg: '' };
   const TABS = [['home', 'ホーム'], ['adv', '{冒険|ぼうけん}'], ['town', '{街|まち}'], ['worldlife', 'マイワールド'], ['me', '{自分|じぶん}']];
-  const ROOT_OF = { worldlife: 'worldlife', adv: 'adv', town: 'town', me: 'me', place: 'town', equip: 'me', shop: 'town', forge: 'town', jobs: 'town', jobdetail: 'town', loadout: 'adv', look: 'me', codex: 'me', ach: 'town', data: 'me' };
-  const PARENT = { place: 'town', equip: 'me', shop: 'town', forge: 'town', jobs: 'town', jobdetail: 'jobs', loadout: 'adv', look: 'me', codex: 'me', ach: 'town', data: 'me' };
+  const ROOT_OF = { gacha: 'town', worldlife: 'worldlife', adv: 'adv', town: 'town', me: 'me', place: 'town', equip: 'me', shop: 'town', forge: 'town', jobs: 'town', jobdetail: 'town', loadout: 'adv', look: 'me', codex: 'me', ach: 'town', data: 'me' };
+  const PARENT = { gacha: 'town', place: 'town', equip: 'me', shop: 'town', forge: 'town', jobs: 'town', jobdetail: 'jobs', loadout: 'adv', look: 'me', codex: 'me', ach: 'town', data: 'me' };
   const TACTICS = [['auto', 'おまかせ', '様子を見て自動で選ぶ'], ['attack', '攻める', '攻撃を主に。回復は HPが低い時だけ'], ['guard', '守る', '予告された大技にそなえ、回復も早め']];
 
   // 同行するペットは3匹まで。RPGの画面でも主人公と一緒に見える。
@@ -82,7 +82,7 @@
     const st = M.statOf(save(), id), it = D.ITEMS[id]; if (!it) return '';
     return st.atk != null ? `攻撃 ${st.atk}` : st.def != null ? `防御 ${st.def}` : '';
   }
-  const iconOf = (id, px) => { if (id === 'w_start') { const sv = RPG.save; if (sv && sv.job) id = M.startArtOf(sv.job); } const a = RPG.assets && (RPG.assets['icon_' + id] || RPG.assets['icon_' + id.replace(/^(u_.+)_\d$/, '$1')]); px = px || 32; return a && a.path ? `<img class="rs-ic" src="${a.path}" width="${px}" height="${px}" style="width:${px}px;height:${px}px" alt="" aria-hidden="true">` : ''; };
+  const iconOf = (id, px) => { if (id === 'w_start') { const sv = RPG.save; if (sv && sv.job) id = M.startArtOf(sv.job); } const itx = D.ITEMS[id], a = RPG.assets && (RPG.assets['icon_' + id] || RPG.assets['icon_' + id.replace(/^(u_.+)_\d$/, '$1')] || (itx && itx.art && RPG.assets['icon_' + itx.art])); px = px || 32; return a && a.path ? `<img class="rs-ic" src="${a.path}" width="${px}" height="${px}" style="width:${px}px;height:${px}px${itx && itx.color ? ';filter:drop-shadow(0 0 3px ' + itx.color + ')' : ''}" alt="" aria-hidden="true">` : ''; };
   // ルビは rpg-ruby.js の render（{漢字|よみ} と辞書）。画面ごとにタグを外して漢字だけに戻す経路は作らない
   const kr = RuRb.render;
   // 技の短い説明（最初の画面用。詳しい倍率は折りたたみの中）
@@ -97,7 +97,7 @@
     return e ? e + 'の力で攻撃する' : '強く攻撃する';
   }
   const rankTag = it => it.rank ? `<i class="rs-rank">ランク${D.RANK_NAME[it.rank - 1]}</i>` : '';
-  const rareTag = it => (it.rarity === 'rare' ? '<i class="rs-rare">レア</i>' : it.relic ? '<i class="rs-rare">秘境</i>' : it.rarity === 'unique' ? '<i class="rs-rare">固有</i>' : '') + '';
+  const rareTag = it => (it.rarity === 'gacha' ? `<i class="rs-rare">${it.tier}</i>` : it.rarity === 'rare' ? '<i class="rs-rare">レア</i>' : it.relic ? '<i class="rs-rare">秘境</i>' : it.rarity === 'unique' ? '<i class="rs-rare">固有</i>' : '') + '';
   const tierName = t => ({ base: '基本職', adv: '上級職', top: '最上級職' })[t];
   const noticeBox = () => RPG.noticeHtml();
   function commit() { const ok = RPG.persist(); if (!ok) UI.msg = RPG.err === 'stale' ? '他の画面で進んでいます。読み込みなおしてね。' : '保存できませんでした（「ゲームのデータ」で書き出してね）。'; return ok; }
@@ -188,6 +188,12 @@
   const bonusState = () => { const s = save(), key = C.todayKey(s, NOW()), used = s.daily.used[key] || 0; return { used, chests: RPG.ok && C.sealedChests ? C.sealedChests(s).length : 0 }; };
   RPG.homeBonus = function () {
     if (!RPG.ok) return '';
+    const g = C.ensureGacha(save()), un = C.untilNext(save()), b0 = bonusState();
+    const row = `<button class="rs-bonusrow gacha" id="rsGachaRow"><span class="rs-bicon" aria-hidden="true">🎟</span><span class="rs-brt"><b>ガチャ券 ${g.tickets}枚</b><small>あと${un.ticket}問でもう1枚・あと${un.chest}問で宝箱</small></span></button>`;
+    return row + (b0.chests > 0 ? RPG.homeBonusChest() : '');
+  };
+  RPG.homeBonusChest = function () {
+    if (!RPG.ok) return '';
     const b = bonusState();
     if (b.chests > 0) return `<button class="rs-bonusrow chest" id="rsBonusRow" aria-haspopup="dialog"><span class="rs-bicon" aria-hidden="true">▣</span><span class="rs-brt"><b>${rb('{未開封|みかいふう}の{宝箱|たからばこ}')} ${b.chests}${rb('{個|こ}')}</b></span><span class="rs-bgo">${rb('{開|あ}ける')}</span></button>`;
     const chip = (n, label) => `<span class="rs-bchip${b.used >= n ? ' used' : ''}"><b>${n === 1 ? '①' : '②'}${label}</b><small>${b.used >= n ? '✓ ' + rb('{使用済|しようず}み') : rb('まだ{使|つか}える')}</small></span>`;
@@ -203,6 +209,7 @@
   RPG.bindHomeTop = function () {
     paintHeroes(app());
     const br = doc.getElementById('rsBonusRow'); if (br) br.onclick = () => SHEETFN.bonus();
+    const gr = doc.getElementById('rsGachaRow'); if (gr) gr.onclick = () => go('gacha', { from: 'result' });
     bindNav();
   };
 
@@ -221,6 +228,7 @@
     if (RPG.sound) RPG.sound.setScene(name === 'adv');
     if (name === 'equip') { UI.eq = Object.assign({}, save().equip); UI.slot = 'weapon'; const ti = params && params.tryItem && D.ITEMS[params.tryItem]; if (ti) { UI.slot = ti.slot; UI.eq[ti.slot] = ti.id; } }
     if (name === 'shop') { UI.shopSel = null; }
+    if (name === 'gacha') UI.gres = null;
     if (name === 'loadout') { UI.sel = M.currentSkills(save()).slice(); UI.tactic = save().loadout.tactic || 'auto'; }
     if (name === 'look') { UI.look = { outfit: save().look.outfit || null }; UI.name = save().name || ''; }
     if (name === 'jobs') UI.tier = (params && params.tier) || UI.tier;
@@ -304,11 +312,11 @@
     const petCards=LF.PETS.map(p=>{
       const owned=!!l.pets[p.id],chosen=l.party.includes(p.id),pet=l.pets[p.id];
       return `<div class="life-pet-wrap"><button class="life-pet ${chosen?'selected':''}" data-life-pet="${p.id}" ${!owned||!playable?'disabled':''} aria-pressed="${chosen}" title="${esc(p.role)}">
-        <span class="life-emoji">${owned?petPicture(p.id,pet.xp):petPicture(p.id,0)}</span><b>${esc(p.name)}</b>
-        <small>${owned?'Lv'+LF.level(pet.xp)+'　'+(PA&&PA.stageLabel?PA.stageLabel(p.id,pet.xp):LF.stage(pet.xp)):'累計'+p.at+'問で仲間に'}</small>
+        <span class="life-emoji"${owned?'':' style="filter:brightness(0) opacity(.5)"'}>${owned?petPicture(p.id,pet.xp):petPicture(p.id,0)}</span><b>${esc(p.name)}</b>
+        <small>${owned?'Lv'+LF.level(pet.xp)+'　'+(PA&&PA.stageLabel?PA.stageLabel(p.id,pet.xp):LF.stage(pet.xp)):'ぼうけんで出会おう'}</small>
         <small>${owned?'成長ポイント '+pet.xp+'　／　次の成長まで '+(nextStagePoint(pet.xp)===null?'最終段階':'あと'+(nextStagePoint(pet.xp)-pet.xp)+'pt'):''}</small>
         ${owned?`<span class="pet-growth-track" role="progressbar" aria-label="${esc(p.name)}の成長" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${nextStagePoint(pet.xp)===null?100:Math.floor(100*(pet.xp-stageStartPoint(pet.xp))/(nextStagePoint(pet.xp)-stageStartPoint(pet.xp)))}"><span style="width:${nextStagePoint(pet.xp)===null?100:Math.floor(100*(pet.xp-stageStartPoint(pet.xp))/(nextStagePoint(pet.xp)-stageStartPoint(pet.xp)))}%"></span></span>`:'' }
-        <small>${owned?(chosen?'✓ 同行中': 'タップで同行'):'🔒 未解放'}</small></button>
+        <small>${owned?(chosen?'✓ 同行中': 'タップで同行'):'？？？ まだ出会っていない'}</small></button>
         <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;justify-content:center;margin-top:6px">
           ${[1,5,10,'all'].map(n=>`<button type="button" class="rs-btn sm life-feed" data-life-feed="${p.id}" data-feed-count="${n}" ${!owned||!playable||l.food<1?'disabled':''} style="min-height:40px;min-width:58px">${!owned?'🔒':n==='all'?'全部あげる':n+'個'}</button>`).join('')}
         </div></div>`;
@@ -322,23 +330,17 @@
       <p>ペットを育てて、最大3匹をRPGの冒険に連れていこう！</p>
       <p class="rs-p">🧪 お試し期間中：遊ぶ時間の制限なし</p></div>
       <div class="rs-panel life-point-panel">
-        <div class="rs-h2">🛒 ポイントショップ</div>
+        <div class="rs-h2">🎟 ガチャ券</div>
         ${root.RPG.cloud?(()=>{const c=root.RPG.cloud.state();return '<p class="rs-p" role="status" style="font-size:13px;font-weight:800;padding:8px;border-radius:8px;background:'+(c.ready?'#e4f7e6':'#fff0cd')+';color:#27394a">☁️ ゲーム同期：'+esc(c.status)+(c.ready?'':' ／ この端末のポイントを保護中。別端末との自動共有は未確認')+'</p>'})():''}
-        <p class="rs-p" style="font-weight:900;font-size:17px">⭐ ${l.foodPoints||0} ポイント</p>
-        <p class="rs-p">正解1問で1ポイント。ためたポイントでペットのエサを買おう！</p>
-        <div class="life-point-shop">
-          ${LF.POINT_SHOP_ITEMS.map(item=>`<div class="life-point-item">
-            <b style="font-size:15px">${item.emoji} ${esc(item.name)} ×${item.qty}</b>
-            <small>${item.price}ポイント</small>
-            <button type="button" class="rs-btn sm" data-point-buy="${item.id}" ${(l.foodPoints||0)<item.price?'disabled':''} style="min-height:40px">🛍️ 買う</button>
-          </div>`).join('')}
-        </div>
+        <p class="rs-p" style="font-weight:900;font-size:17px">🎟 ${C.ensureGacha(s).tickets} 枚</p>
+        <p class="rs-p">正解5問で1枚。エサは宝箱・落とし物・ガチャから出るよ。</p>
+        <button type="button" class="rs-btn sm" data-go="gacha" data-p='{"from":"result"}' style="min-height:40px">ガチャをひく</button>
       </div>
       <div class="rs-panel life-inventory" aria-label="もちもの">
         <div class="rs-h2">🎒 もちもの</div>
         <div class="life-inventory-grid">
           <div class="life-inventory-item">🍎 <span>エサ</span><b>${l.food||0}個</b></div>
-          <div class="life-inventory-item">⭐ <span>残りポイント</span><b>${l.foodPoints||0}pt</b></div>
+          <div class="life-inventory-item">🎟 <span>ガチャ券</span><b>${C.ensureGacha(s).tickets}枚</b></div>
         </div>
       </div>
       <div class="rs-panel"><div class="rs-h2">🐾 ペットのおうち　${Object.keys(l.pets).length}/8匹 <small class="pet-art-edition">図鑑イラスト版</small></div><p class="rs-p">冒険のおとも：${l.party.length}/3匹。選ぶと主人公についてくるよ。エサ ${l.food}個（10問ごとに1個）</p><p class="rs-p">エサは1個・5個・10個・全部をまとめてあげられます。1個につき成長＋10ポイント。同行して問題を解いても育つので、エサの回数は目安だよ。</p><div class="life-pets">${petCards}</div></div>
@@ -454,12 +456,27 @@
   const NPC_OF = { guild: 'mira', forge: 'toto', ship: 'luca' };
   const npcImg = (id, alt) => { const k = NPC_OF[id], im = k && (alt && imgOf('npc_' + k + '_alt') || imgOf('npc_' + k)), a2 = k && imgOf('npc_' + k + '_alt'); return im ? `<img class="rs-npc" alt="" src="${im.src}"${a2 ? ` data-alt="${a2.src}" data-base="${imgOf('npc_' + k).src}"` : ''}>` : ''; };
   const NPC_WHO = { 'ミラ': 'mira', 'トト': 'toto', 'ルカ': 'luca', '黒鎧の騎士': 'knight' };
-  const TILES = [['shop', '店', 'shop', '買う・売る', 'shop'], ['jobs', '転職', 'guild', 'ギルド', 'guild'], ['forge', '鍛冶屋', 'forge', '強くする', 'forge'], ['codex', '図鑑', 'room', '敵・装備', 'codex'], ['equip', '装備', 'shop', '着がえる', 'equip'], ['loadout', '技・作戦', 'temple', '神殿', 'temple'], ['ach', '実績', 'guild', 'ギルド', 'ach'], ['look', '名前・衣装', 'room', '自室', 'room']];
+  const TILES = [['shop', '店', 'shop', '買う・売る', 'shop'], ['jobs', '転職', 'guild', 'ギルド', 'guild'], ['forge', '鍛冶屋', 'forge', '強くする', 'forge'], ['codex', '図鑑', 'room', '敵・装備', 'codex'], ['equip', '装備', 'shop', '着がえる', 'equip'], ['loadout', '技・作戦', 'temple', '神殿', 'temple'], ['ach', '実績', 'guild', 'ギルド', 'ach'], ['look', '名前・衣装', 'room', '自室', 'room'], ['gacha', 'ガチャ', 'temple', '券でひく', 'gacha']];
   VIEWS.town = function () {
     const tiles = TILES.map(([to, nm, cls, cap, t]) => `<button class="rs-tile t-${t}" data-go="${to}" data-p='{"back":"town"}'><span class="rs-tile-t"><b>${kr(nm)}</b><small>${kr(cap)}</small></span></button>`).join('');
     return frame('風待ちの町', `<div class="rs-stage rs-stage-town">${heroCv('town')}${followers()}</div><div class="rs-tiles" role="group" aria-label="まちの入口">${tiles}</div>`, { back: false });
   };
   AFTER.town = function () { };
+  // ---------- ガチャ（券でひく。仮の簡易版：演出は別の段階で作る） ----------
+  const TIER_COL = { N: '#8a94a6', R: '#4aa3ff', SR: '#b062ff', SSR: '#ffb300', UR: 'linear-gradient(90deg,#ff5a5a,#ffd23c,#4aff9a,#4aa3ff,#b062ff)' };
+  const nf = n => Number(n || 0).toLocaleString('en-US');
+  VIEWS.gacha = function () {
+    const s = save(), g = C.ensureGacha(s), un = C.untilNext(s), res = UI.gres || [];
+    const cards = res.map(r => `<div class="gc-card" data-tier="${r.tier}"><span class="gc-tier" style="background:${TIER_COL[r.tier] || TIER_COL.N}">${r.tier}</span>${iconOf(r.item, 36)}<span class="gc-nm"><b>${esc(r.name)}</b>${r.dup ? `<i class="gc-new dup">かさね+${r.stack}</i>` : '<i class="gc-new">NEW!</i>'}<small>つよさ ${nf(r.pw)}${r.delta > 0 ? ' ↑+' + nf(r.delta) : ''}${r.equipped ? '・そうびした' : ''}${r.over ? '・ランクアップ！' : ''}${r.pet ? '・🥚たまごにであった！' : ''}</small></span></div>`).join('');
+    return frame('ガチャ', `<div class="rs-panel gc-top"><b>🎟 ガチャ券 ${g.tickets}枚</b><small>あと${un.ticket}問でもう1枚　かけら ${g.shards}/5　れんぞく ${g.combo}</small></div>
+      <div class="rs-list"><button class="rs-big" id="gcOne" ${g.tickets < 1 ? 'disabled' : ''}>1回ひく</button><button class="rs-big alt" id="gcAll" ${g.tickets < 1 ? 'disabled' : ''}>まとめてひく（${g.tickets}回）</button></div>
+      ${res.length ? `<div class="rs-panel gc-res"><div class="rs-h2">けっか ${res.length}こ</div>${cards}</div>` : ''}`);
+  };
+  AFTER.gacha = function () {
+    const pull = n => { if (!RPG.ok) return; const r = C.gachaPull(save(), n); if (!r.ok) return; UI.gres = r.results; commit(); render(); if (RPG.boost && RPG.boost.gacha) RPG.boost.gacha(r.results, { again: () => pull(1) }); };
+    const a = doc.getElementById('gcOne'), b = doc.getElementById('gcAll');
+    if (a) a.onclick = () => pull(1); if (b) b.onclick = () => pull('all');
+  };
   VIEWS.place = function (p) {
     const pl = PLACES[p.id] || PLACES.guild;
     return frame(pl.name, `${roomImg(p.id)}${npcImg(p.id)}<p class="rs-p c">${esc(pl.desc)}</p><div class="rs-list">${pl.links.map(([to, nm]) => `<button class="rs-big alt" data-go="${to}" data-p='${JSON.stringify({ place: p.id })}'>${nm}</button>`).join('')}</div>`);

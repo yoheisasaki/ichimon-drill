@@ -2,6 +2,7 @@
 // 画面側：下端の冒険帯・結果（報酬）画面・保存の失敗表示・バックアップ。app.js から window.RPG 経由で呼ばれる
 (function (root) {
   const D = root.RPGData, C = root.RPGCore, A = root.RPGAdv, M = root.RPGMeta, SP = root.RPGSprites, FXL = root.RPGFX;
+  const fmt = n => Number(n || 0).toLocaleString('en-US');
   const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const RU = root.RPGRuby, rb = RU.render;   // ルビは rpg-ruby.js（{漢字|よみ} と辞書）
   const reduceMotion = () => { try { return root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
@@ -90,10 +91,10 @@
 
   // 毎日30問に到達したら1回だけ宝箱を作る。
   RPG.dailyStudyReward = function (day, solved) {
-    if (!RPG.ok || !/^\d{4}-\d{2}-\d{2}$/.test(day) || solved < 30) return false;
-    const s = RPG.save, id = 'daily-study-30-' + day;
+    if (!RPG.ok || !/^\d{4}-\d{2}-\d{2}$/.test(day) || solved < C.DAILY_GOAL) return false;
+    const s = RPG.save, id = 'daily-study-20-' + day;
     if (C.chestById(s, id)) return false;
-    C.addSealedChest(s, id, C.rollChest(s, id), { dailyGoal: 30, got: day });
+    C.addSealedChest(s, id, C.rollChest(s, id), { dailyGoal: C.DAILY_GOAL, got: day });
     return RPG.persist();
   };
   // ---------- 学習セッションとの接続 ----------
@@ -125,10 +126,23 @@
     const rv = q._rv, r = A.recordAnswer(RPG.save, { rid, kind: rv ? 'review' : 'basic', correct: !!ok, origin: rv && rv.origin, qid: q.id }, NOW());
     if (r.dup || r.ignored) return;
     if (!rv) S.lastOrigin = r.origin;
-    RPG.persist();
+    RPG.lastGain = r.gain; RPG.persist();
+    try { const shown = RPG.onGain && RPG.onGain(r.gain, { q, ok: !!ok, S }); if (!shown) RPG.toastGain(r.gain); } catch (e) { try { RPG.toastGain(r.gain); } catch (e2) {} }   // 正解の演出は rpg-boost.js。まちがい・わかんないは小さな表示
     const st = RPG.save.active && RPG.save.active.battle.status;
     const final = !!ok && S.idx === S.queue.length - 1;   // 最後の問題の正解：結果画面へ移る前の短い最終演出（0.5秒以内）
     RPG.play(r.events, { correct: !!ok, review: !!rv, killed: !!ok && st === 'won' && r.events.some(e => e.t === 'hero'), retreated: st === 'retreat' && r.events.some(e => e.t === 'enemy'), final });
+  };
+  // 1問ごとの最小の表示：「+EXP +コイン（×コンボ）」を1秒だけ。演出は別の段階で作り直す
+  RPG.toastGain = function (g) {
+    const doc = root.document; if (!g || !doc || !doc.body) return;
+    const parts = ['+' + fmt(g.xp) + ' EXP', '+' + fmt(g.coin) + ' コイン'];
+    if (g.mult > 1) parts.push('×' + g.mult + ' ' + g.combo + 'れんぞく！');
+    if (g.tickets) parts.push('🎟 ガチャ券 +' + g.tickets);
+    g.drops.forEach(d => parts.push(d.kind === 'coin' ? '💰 コイン袋 +' + fmt(d.n) : d.kind === 'food' ? '🍎 エサ +1' : '🧩 券のかけら' + (d.ticket ? '（5個で券！）' : '')));
+    if (g.pet) parts.push('🥚 たまごを見つけた！');
+    let el = doc.getElementById('rpgGain'); if (el) el.remove();
+    el = doc.createElement('div'); el.id = 'rpgGain'; el.className = 'rpg-gain'; el.setAttribute('aria-hidden', 'true'); el.textContent = parts.join('　');
+    doc.body.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) {} }, 1100);
   };
   RPG.queueReview = function (q, S) {
     if (!S || !S.rpg || !RPG.ok) return true;
@@ -407,7 +421,7 @@
   // 朝星の宝箱のカード（報酬画面とホームで共通）。中身は開封するまでDOMに出さない。開封後は同じ枠で「獲得物が主役」
   function giftIconSrc(g) {
     if (g.kind === 'coin') return 'rpg/assets/items/coin.png';
-    const a = root.RPG && RPG.assets && RPG.assets['icon_' + g.id]; return a && a.path ? a.path : '';
+    const it = D.ITEMS[g.id], a = root.RPG && RPG.assets && (RPG.assets['icon_' + g.id] || (it && it.art && RPG.assets['icon_' + it.art])); return a && a.path ? a.path : '';
   }
   function giftIcon(g, px) {
     const src = giftIconSrc(g);
@@ -432,6 +446,7 @@
     const v = C.chestView(r, RPG.save && RPG.save.job), g = v.primary; if (!g) return '';
     let l2 = rb(g.use);
     if (v.dupOf) l2 = rb('{持|も}っている{装備|そうび}だったので{交換|こうかん}しました');
+    else if (g.kind === 'item' && g.dup) l2 = esc(g.use);
     else if (g.kind === 'item') l2 = rb('{新|あたら}しい{装備|そうび}を{手|て}に{入|い}れた！') + (v.fit.ok ? '' : `<br><small class="rw-warn">${esc(v.fit.job)}${rb('では{使|つか}えません')}</small>`);
     return `<b class="rw-gname">${giftName(g)}</b><span class="rw-guse">${l2}</span>`;
   }
@@ -491,7 +506,7 @@
       if (!RPG.ok) { msg.textContent = 'いま保存できないので開けられません。'; ob.disabled = false; return; }
       const r = C.openChestPersist(RPG.save, RPG.store, id, NOW());
       if (!r.ok) { RPG.err = r.err === 'stale' ? 'stale' : RPG.err; msg.textContent = '保存できなかったので開けていません。もう一度試してね。'; ob.disabled = false; return; }
-      const showReceipt = chestReceipt(r.chest);
+      const showReceipt = RPG.boost && RPG.boost.chest ? () => { if (!RPG.boost.chest(C.chestView(r.chest.result, RPG.save && RPG.save.job))) chestReceipt(r.chest)(); } : chestReceipt(r.chest);   // 開封の演出は rpg-boost.js（出せなければ今までの受け取り画面）
       if (RPG.cloud && RPG.cloud.onPersist) RPG.cloud.onPersist();
       const rare = !!(r.chest.result && r.chest.result.kind === 'rare'), calm = reduceMotion(), dur = rare ? 640 : 560;
       let done = false;
@@ -545,7 +560,7 @@
   RPG.rewardHtml = function (res, S, wrongHtml, hasWrong) {
     const e = res.enemy, chest = res.chestId ? C.chestById(RPG.save, res.chestId) : null, tot = C.rewardTotals(res, chest);
     const cap = res.outcome === 'victory' ? rb(`${e.name}を{倒|たお}した！`) : res.outcome === 'continue' ? rb('{今日|きょう}はここまで。{続|つづ}きから{挑|いど}めます') : rb('{街|まち}に{戻|もど}りました。{取|と}り{組|く}んだ{分|ぶん}の{報酬|ほうしゅう}を{受|う}け{取|と}ろう');
-    const badge = res.slot.no === 1 ? '初回ボーナス ×3' : res.slot.no === 2 ? '2回目ボーナス ×2' : '';
+    const badge = res.bestCombo >= 3 ? 'さいこう ' + res.bestCombo + '連！' : '';
     const jd = D.JOBS[res.job.id], gv = C.growthView(res.job.id, RPG.save.jobXp[res.job.id], { lvFrom: res.job.lvFrom, advFrom: res.adv.lvFrom, advTo: res.adv.lvTo });
     const lvTxt = gv.up ? `${esc(jd.name)} Lv${gv.lvFrom} → <b>Lv${gv.lv}</b>` : `${esc(jd.name)} Lv${gv.lv}`;
     const gRight = gv.capped ? rb('レベル{上限|じょうげん}') : `Lv${gv.nextLv}${rb('まで')}　${rb('あと')} ${gv.remain} EXP`;
@@ -561,8 +576,9 @@
       <main class="rw-body" id="rwBody">
       <div class="rw-panel">
         <div class="rw-score2" aria-label="正解数">${sc}</div>
-        <div class="rw-row"><span>★ ${rb('{経験値|けいけんち}')}</span><b>+${res.xp}</b>${badge ? `<i class="rw-badge">${badge}</i>` : ''}</div>
-        <div class="rw-row"><span>● ${rb('コイン{合計|ごうけい}')}</span><b id="rwTotal">+${tot.total}</b></div><div class="rw-coinnote" id="rwCoinNote" ${tot.chestCoin ? '' : 'hidden'}>${tot.chestCoin ? `（${rb('{宝箱|たからばこ}')}のコイン +${tot.chestCoin} を${rb('{含|ふく}')}む）` : ''}</div>
+        <div class="rw-row"><span>★ ${rb('{経験値|けいけんち}')}</span><b>+${fmt(res.xp)}</b>${badge ? `<i class="rw-badge">${badge}</i>` : ''}</div>
+        <div class="rw-row"><span>🎟 ガチャ券</span><b>+${res.tickets || 0}</b></div>
+        <div class="rw-row"><span>● ${rb('コイン{合計|ごうけい}')}</span><b id="rwTotal">+${fmt(tot.total)}</b></div><div class="rw-coinnote" id="rwCoinNote" ${tot.chestCoin ? '' : 'hidden'}>${tot.chestCoin ? `（${rb('{宝箱|たからばこ}')}のコイン +${tot.chestCoin} を${rb('{含|ふく}')}む）` : ''}</div>
         <div class="rw-job" id="rwJob"><div class="rw-jobt"><span id="rwJobL">${lvTxt}</span><span id="rwJobR">${gRight}</span></div>${gauge}${gSub ? `<div class="rw-jobsub" id="rwJobSub">${gSub}</div>` : ''}${advUp}</div>
         ${newSk}
         ${res.drops.map(d => `<div class="rw-row sm"><span>${esc(d.name)} ×${d.n}${d.thief ? '（宝の気配）' : ''}${res.firstClear ? '（初回報酬）' : ''}</span></div>`).join('')}
@@ -586,10 +602,11 @@
   }
   RPG.bindReward = function (res) {
     snd(res.adv.lvTo > res.adv.lvFrom || res.job.lvTo > res.job.lvFrom ? 'level' : 'reward');
+    if (RPG.boost && RPG.boost.petsOfResult) RPG.boost.petsOfResult(res);   // ボスで出会ったペット
     const enb = root.document.getElementById('rwEnding'); if (enb) enb.onclick = () => { if (RPG.open) RPG.open('ending', { from: 'result' }); };
     bindChestCard(root.document.getElementById('rwDrop'), c => {   // 開けたら、コイン行を合算の1行に更新（開封前は箱のコインを足さない）
       const t = C.rewardTotals(res, c), el = root.document.getElementById('rwTotal'), nt = root.document.getElementById('rwCoinNote');
-      if (el) el.textContent = '+' + t.total; if (nt && t.chestCoin) { nt.innerHTML = '（' + rb('{宝箱|たからばこ}') + 'のコイン +' + t.chestCoin + ' を' + rb('{含|ふく}') + 'む）'; nt.hidden = false; }
+      if (el) el.textContent = '+' + fmt(t.total); if (nt && t.chestCoin) { nt.innerHTML = '（' + rb('{宝箱|たからばこ}') + 'のコイン +' + t.chestCoin + ' を' + rb('{含|ふく}') + 'む）'; nt.hidden = false; }
     });
     const eqb = root.document.getElementById('rwEquip'); if (eqb) eqb.onclick = () => { if (RPG.open) RPG.open('equip', { from: 'result' }); };
     const sheet = (title, html, name) => RPG.openSheet ? RPG.openSheet(title, html, name) : null;

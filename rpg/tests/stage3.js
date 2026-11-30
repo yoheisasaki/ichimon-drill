@@ -99,9 +99,9 @@ t('製作：作るランクは そのとき解放済みの最高ランク（章�
 t('再鍛造：外見・効果・強化値を保持してランクだけ上がる。装備中でも装着は保たれる。素材とコインを消費', () => {
   const s = fresh(); s.progress.clearedRegions = ['meadow', 'waterland', 'sandsea']; s.inv.mats.bm_meadow = 3; const id1 = M.craftUnique(s, 'kojunotate').id; eq(W.uniqRank(id1), 2);
   ok(M.uniqueInfo(s, 'kojunotate').reErr, '地底樹海を倒すまで再鍛造は開かない');
-  allRegions(s); s.equip.acc = id1; s.inv.enhance[id1] = 2; s.inv.mats.ore_6 = 99;
-  const i = M.uniqueInfo(s, 'kojunotate'); ok(!i.reErr, i.reErr); const c0 = s.coins, o0 = s.inv.mats.ore_6; const r = M.reforgeUnique(s, 'kojunotate');
-  ok(r.ok); eq(r.to, 6); eq(s.coins, c0 - i.reCoin); eq(s.inv.mats.ore_6, o0 - i.reOre); ok(!s.inv.items[id1]); ok(s.inv.items[r.id]); eq(s.equip.acc, r.id); eq(s.inv.enhance[r.id], 2); eq(D.ITEMS[r.id].name, D.ITEMS[id1].name);
+  allRegions(s); s.equip.acc = id1; s.inv.enhance[id1] = 2; s.inv.mats.ore_1 = 999;
+  const i = M.uniqueInfo(s, 'kojunotate'); ok(!i.reErr, i.reErr); const c0 = s.coins, o0 = s.inv.mats.ore_1; const r = M.reforgeUnique(s, 'kojunotate');
+  ok(r.ok); eq(r.to, 6); eq(s.coins, c0 - i.reCoin); eq(s.inv.mats.ore_1, o0 - i.reOre); ok(!s.inv.items[id1]); ok(s.inv.items[r.id]); eq(s.equip.acc, r.id); eq(s.inv.enhance[r.id], 2); eq(D.ITEMS[r.id].name, D.ITEMS[id1].name);
   ok(D.ITEMS[r.id].fx.firstReduce > D.ITEMS[id1].fx.firstReduce); ok(!M.reforgeUnique(s, 'kojunotate').ok, '最高ランクなら、これ以上は上がらない');
 });
 t('固有：売れない／返品できない。冒険中は作れない・再鍛造できない', () => {
@@ -138,7 +138,7 @@ t('再戦：倒したボスだけ選べる。1勝でボス素材+1、コイン30
   const s = fresh(); ok(M.questLocked(s, 'rematch_meadow')); ok(!M.selectQuest(s, 'rematch_meadow').ok);
   s.progress.clearedRegions = ['meadow']; strong(s); ok(!M.questLocked(s, 'rematch_meadow')); ok(M.selectQuest(s, 'rematch_meadow').ok);
   const step0 = s.progress.step, r = runQuest(s, 'rematch_meadow', 1); const x = r.seen[0];
-  eq(s.progress.step, step0, '本編の進行は変わらない'); ok(x.outcome === 'victory', '強い主人公は1冒険で勝つ'); eq(x.coinKill, 30); eq(s.inv.mats.bm_meadow, 1); eq(M.questState(s, 'rematch_meadow').count, 1);
+  eq(s.progress.step, step0, '本編の進行は変わらない'); ok(x.outcome === 'victory', '強い主人公は1冒険で勝つ'); eq(x.coinKill, Math.round(30 * C.coinScale(C.heroLevel(s.advXp).lv))); eq(s.inv.mats.bm_meadow, 1); eq(M.questState(s, 'rematch_meadow').count, 1);
   eq(s.progress.quest, 'rematch_meadow', '再戦は選んだまま繰り返せる'); eq(M.questState(s, 'rematch_meadow').enemyHp, null, '倒したあとはHP満タンから');
 });
 t('試練：第2章クリアと上級2職Lv20が必要。クリアで最上級職に転職できる。クリア済みは再選択できない', () => {
@@ -183,8 +183,8 @@ t('本編クリア時に mainClear が立つ（エンディングへの導線）
 t('おはなし：出来事のある区間（地域の最初・地点の最初・ボス戦の最初）だけ 1〜3画面。それ以外は会話なし。第3章の全地点名が出る', () => {
   let n = 0, ev = 0; const chk = r => { const p = ST.pagesFor(r); n++; eq(p.length > 0, ST.hasEvent(r), '出来事と会話の一致 ' + r.point); if (p.length) { ev++; ok(p.length >= 1 && p.length <= 3, 'ページ数 ' + p.length + ' ' + r.point); p.forEach(x => ok(x.text && x.text.length > 3 && x.text.length <= 80)); } };
   D.ROUTE.forEach(chk); Object.values(W.QUESTS).forEach(q => q.segs.forEach(chk));
-  D.REGIONS.filter(r => r.ch === 3).forEach(r => r.points.forEach((pt, i) => { const route = D.ROUTE[D.REGION_START[r.idx] + i * 3]; ok(ST.pagesFor(route).some(x => x.text.includes(pt)) || i === 0, pt); }));
-  ok(n > 450); ok(ev > 100 && ev < n / 2, '出来事の区間は全体の半分未満 ' + ev + '/' + n);
+  D.REGIONS.filter(r => r.ch === 3).forEach(r => r.points.forEach((pt, i) => { const route = D.ROUTE.find(x => x.region === r.idx && !x.boss && x.point === pt); ok(route, pt + ' が道のりにある'); ok(ST.pagesFor(route).some(x => x.text.includes(pt)) || i === 0, pt); }));
+  ok(n > 250); ok(ev > 60 && ev < n * 0.8, '出来事の区間は全体の8割未満 ' + ev + '/' + n);
   D.REGIONS.forEach(r => { const first = D.ROUTE[D.REGION_START[r.idx]]; ok(ST.pagesFor(first).length >= 2, r.id + ' の最初'); });
 });
 t('おはなし：ボス戦の最初の区間に ボスの前の会話。2区間目以降は会話なし。悪い結末なし（敗退でも文章は同じ）', () => {
@@ -196,7 +196,7 @@ t('おはなし：ボス戦の最初の区間に ボスの前の会話。2区間
 t('音：初期はオフ。オフのときは AudioContext を作らない。オン＋操作後だけ鳴る。使えなくても例外なし', () => {
   let made = 0, played = 0;
   class FakeAC { constructor() { made++; this.currentTime = 0; this.state = 'running'; this.destination = {}; } createOscillator() { return { frequency: {}, connect() {}, start() { played++; }, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; } }
-  const save = M.ensure(C.newSave(0)); eq(save.settings.sound, false, '初期はオフ');
+  const save = M.ensure(C.newSave(0)); eq(save.settings.sound, true, '新規セーブは初期オン'); const keep = C.newSave(0); keep.settings.sound = false; delete keep.inflate; eq(M.ensure(keep).settings.sound, false, '既存セーブの設定は尊重'); save.settings.sound = false;
   global.self = { RPG: { ok: true, save }, addEventListener() {}, AudioContext: FakeAC }; delete require.cache[require.resolve('../js/rpg-sound.js')]; require('../js/rpg-sound.js'); const S = global.self.RPG.sound;
   S.unlock(); S.play('reward'); eq(made, 0, 'オフでは作らない'); eq(played, 0);
   save.settings.sound = true; S.play('reward'); eq(played, 0, '操作前は鳴らない'); S.unlock(); eq(made, 1); S.play('reward'); ok(played >= 4); const p0 = played; S.play('nope'); eq(played, p0);
@@ -217,8 +217,8 @@ t('検査：全クエストの敵・装備・素材・解放条件の参照が�
   // 大技の予告は battle.js が毎回 tele を立てる（meta.js の既存検査も全敵を対象にする）
 });
 t('検査：全装備の入手経路（通常＝店／レア＝宝箱／固有＝ボス素材／秘境装備＝秘境クリア）。入手不能な装備なし', () => {
-  const ways = {}; Object.values(D.ITEMS).forEach(i => { if (i.id === 'w_start') return; ways[i.id] = i.rarity === 'normal' ? 'shop' : i.rarity === 'rare' ? 'chest' : i.relic ? 'secret' : 'boss'; });
-  const secretItems = W.SECRET_DEFS.map(d => d.item.id); Object.keys(ways).forEach(id => { if (ways[id] === 'secret') ok(secretItems.includes(id), id); if (ways[id] === 'boss') ok(W.UNIQ_BY_KEY[D.ITEMS[id].unique], id); });
+  const ways = {}; Object.values(D.ITEMS).forEach(i => { if (i.id === 'w_start') return; ways[i.id] = i.rarity === 'normal' ? 'shop' : i.rarity === 'gacha' ? 'gacha' : i.rarity === 'rare' ? 'chest' : i.relic ? 'secret' : 'boss'; });
+  const secretItems = W.SECRET_DEFS.map(d => d.item.id); Object.keys(ways).forEach(id => { if (ways[id] === 'secret') ok(secretItems.includes(id), id); if (ways[id] === 'boss') ok(W.UNIQ_BY_KEY[D.ITEMS[id].unique], id); if (ways[id] === 'gacha') ok(D.ITEMS[D.ITEMS[id].art] && D.ITEMS[id].tier && D.ITEMS[id].rank <= 6, id); });
   W.UNIQ.forEach(u => { ok(D.REGIONS.some(r => 'bm_' + r.id === u.mat), u.key); ok(u.region.boss.id); });
   const s = fresh(); allRegions(s); D.WISH_LIST.forEach(w => { for (let r = 1; r <= 6; r++) ok(Object.values(D.ITEMS).some(i => i.rarity === 'rare' && i.wish === w && i.rank === r), w + r); });
 });
@@ -227,7 +227,7 @@ t('検査：固有装備の地域・章の対応が設計書の表どおり（18
   Object.keys(tbl).forEach((k, ri) => tbl[k].forEach((nm, ci) => { const u = W.UNIQ.find(x => x.name === nm); ok(u, nm); eq(u.ch, ci + 1, nm); eq(u.ri, ri, nm); }));
 });
 t('検査：古いセーブ（第3段の欄なし）を読み込んでも壊れない。書き出し・読み込みでクエスト進行が残る', () => {
-  const old = C.newSave(0); delete old.quests; delete old.rewards; old.progress = { step: 5, enemyHp: null, clearedRegions: [], bossKills: {} };
+  const old = C.newSave(0); delete old.inflate; delete old.gacha; old.settings = { sound: false, vibrate: false }; delete old.quests; delete old.rewards; old.progress = { step: 5, enemyHp: null, clearedRegions: [], bossKills: {} };
   ok(C.validateSave(old).length === 0); const e = M.ensure(JSON.parse(JSON.stringify(old))); ok(e.quests && e.rewards && e.progress.quest === null && e.settings.sound === false);
   const s = fresh(); strong(s); allRegions(s); M.selectQuest(s, 'secret_pearl'); runQuest(s, 'secret_pearl', 3); const txt = C.buildExport({ stats: { a: { w: 0, c: 1, s: 1 } }, rpg: s }, 1), p = C.parseImport(txt); ok(p.ok);
   eq(M.ensure(p.data.rpg).quests.secret_pearl.step, s.quests.secret_pearl.step);

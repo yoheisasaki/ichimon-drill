@@ -43,7 +43,7 @@
     u.chCap = u.ch === 1 ? 3 : u.ch === 2 ? 5 : 6;   // 製作時のランク上限（そのとき解放済みの最高ランク。章ごとの上限）
     RANKS.forEach(r => {
       const base = u.slot === 'weapon' ? D.ITEMS[`w_${u.cat}_${r}`] : u.slot === 'armor' ? D.ITEMS[`a_${u.cat}_${r}`] : D.ITEMS[`x_${u.cat}_${r}`];
-      const it = { id: `u_${u.key}_${r}`, slot: u.slot, cat: u.cat, wish: 'unique', rank: r, rarity: 'unique', unique: u.key, name: u.name, price: base.price, fx: scaleFx(u.fx, r) };
+      const it = { id: `u_${u.key}_${r}`, slot: u.slot, cat: u.cat, wish: 'unique', rank: r, rarity: 'unique', unique: u.key, tier: 'SSR', pw: Math.round(base.pw * 1.05), name: u.name, price: base.price, fx: scaleFx(u.fx, r) };
       if (u.slot === 'weapon') it.atk = Math.round(base.atk * 1.05); else if (u.slot === 'armor') it.def = Math.round(base.def * 1.05);
       D.ITEMS[it.id] = it;
     });
@@ -69,7 +69,7 @@
       item: { id: 'relic_orchard', name: '星果の首飾り', fx: { stackBoost: 0.25, afterBig: 0.05 }, text: 'ためた力が強くなる' }, ptn: [{ k: 'charge', n: '星をためる' }, ATK, { k: 'charge', n: '星をためる' }, { k: 'big', m: 2.4, n: '星の嵐' }], bp: [{ k: 'charge', n: '星をのみこむ' }, ATK, { k: 'charge', n: '星をのみこむ' }, { k: 'big', m: 2.5, n: '星喰いの吠え声' }, { k: 'idle', n: 'ふらつく' }] }
   ];
   SECRET_DEFS.forEach(s => {
-    D.ITEMS[s.item.id] = { id: s.item.id, slot: 'acc', cat: 'relic', wish: 'unique', rank: 6, rarity: 'unique', relic: true, name: s.item.name, price: 1250, fx: s.item.fx, note: s.item.text };
+    D.ITEMS[s.item.id] = { id: s.item.id, slot: 'acc', cat: 'relic', wish: 'unique', rank: 6, rarity: 'unique', relic: true, tier: 'SSR', pw: D.ITEMS.x_ring_6.pw, name: s.item.name, price: D.ITEMS.x_ring_6.price, fx: s.item.fx, note: s.item.text };
   });
 
   // ---------- 冒険の道（クエスト）の組み立て ----------

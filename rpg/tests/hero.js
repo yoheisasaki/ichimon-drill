@@ -128,7 +128,7 @@ t('v3b マスター衣装12＋追加衣装alt1(6職)：全職×L6×S8の部品�
 t('全武器(装備できる49種)の手持ち絵(held)が部品にあり、握り位置が絵の内側。各職の装備可能武器の種別も全て held を持つ（代用なし）', () => {
   const PJ = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'assets', 'parts', 'parts.json'), 'utf8')), PD = path.join(__dirname, '..', 'assets', 'parts');
   const ws = Object.values(D.ITEMS).filter(i => i.slot === 'weapon'), bad = [];
-  ws.forEach(i => { const fid = i.id.replace(/^(u_.+)_\d$/, '$1'), e = PJ.weapon[fid + '.png']; if (!e || !e.held || !e.heldGrip || !e.grip) { bad.push(i.id + ' 登録なし'); return; } if (!fs.existsSync(path.join(PD, e.held))) bad.push(i.id + ' 画像なし'); const n = (i.cat === 'dagger') ? 34 : 42; if (e.heldGrip[0] < 0 || e.heldGrip[0] >= n || e.heldGrip[1] < 0 || e.heldGrip[1] >= n) bad.push(i.id + ' 握り'); });
+  ws.forEach(i => { const fid = (i.art || i.id).replace(/^(u_.+)_\d$/, '$1'), e = PJ.weapon[fid + '.png']; if (!e || !e.held || !e.heldGrip || !e.grip) { bad.push(i.id + ' 登録なし'); return; } if (!fs.existsSync(path.join(PD, e.held))) bad.push(i.id + ' 画像なし'); const n = (i.cat === 'dagger') ? 34 : 42; if (e.heldGrip[0] < 0 || e.heldGrip[0] >= n || e.heldGrip[1] < 0 || e.heldGrip[1] >= n) bad.push(i.id + ' 握り'); });
   eq(bad, []); ok(ws.length >= 49, '武器数 ' + ws.length);
   D.JOB_IDS.forEach(j => D.JOBS[j].weapons.forEach(c => { const id = 'w_' + c + '_1'; ok(PJ.weapon[id + '.png'] && PJ.weapon[id + '.png'].held, j + '/' + id); eq(M.artWeapon(j, id), id); }));
 });
