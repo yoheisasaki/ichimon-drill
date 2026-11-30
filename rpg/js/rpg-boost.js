@@ -248,7 +248,7 @@
     let ic, pw;
     if (x.kind === 'item') {
       ic = itemIcon(x.id);
-      pw = x.dup ? '<span class="q">かさね +' + (x.stack || 1) + '<br>パワーアップ！</span>' : '<span class="pw">つよさ ' + (x.delta > 0 ? '↑+' + fmt(x.delta) : '') + '</span>';
+      pw = x.dup ? '<span class="q">かさね +' + (x.stack || 1) + '<br>パワーアップ！</span>' : '<span class="pw">つよさ ' + (x.delta > 0 ? '↑+' + fmt(x.delta) : '+0') + '</span>';
     } else if (x.kind === 'coin') { ic = '<img class="px" src="' + BOOST + 'bag.png" alt="">'; pw = '<span class="q">+' + fmt(x.qty) + '</span>'; }
     else if (x.id === 'food') { ic = '<img class="px" src="' + BOOST + 'meat.png" alt="">'; pw = '<span class="q">×' + fmt(x.qty) + '</span>'; }
     else { const p = asset('icon_ore_1') || asset('icon_ore_6'); ic = p ? '<img class="px" src="' + p + '" alt="">' : ''; pw = '<span class="q">×' + fmt(x.qty) + '</span>'; }
