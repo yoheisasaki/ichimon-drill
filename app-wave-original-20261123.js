@@ -91,7 +91,8 @@ function KanjiRubyOn(q) { return !MAMA && q && (q.subject === '社会' || q.subj
 function qr(s, q) { return !MAMA && q && (q.subject === '社会' || q.subject === '理科') && window.KanjiRuby ? KanjiRuby.render(s) : ruby(s); }
 ["map-0241","pref-20261124-02","pref-20261124-03","pref-20261124-04","pref-20261124-05","pref-20261124-06","pref-20261124-07","pref-20261124-08","pref-20261124-09","pref-20261124-10","pref-20261124-11","pref-20261124-12","map-0078","pref-20261124-14","pref-20261124-15","pref-20261124-16","pref-20261124-17","map-0234","sha-0208","pref-20261124-20","pref-20261124-21","pref-20261124-22","map-0240","pref-20261124-24","pref-20261124-25","pref-20261124-26","sha-0313","pref-20261124-28","pref-20261124-29","pref-20261124-30","pref-20261124-31","sha-0317","pref-20261124-33","sha-0202","pref-20261124-35","pref-20261124-36","pref-20261124-37","pref-20261124-38","pref-20261124-39","pref-20261124-40"].forEach(id => FOCUS_IDS.add(id));
 FOCUS_IDS.add('map-0233');
-function qs() { return DATA.questions.filter(q => (q.subject === '国語・語彙' || q.test === current.id) && q.id !== 'ri-0084' && !OFF.has(q.id) ); } // off（今回は出さない）は対象から外す
+function testIsEmpty() { return !DATA.questions.some(q => q.test === current.id && q.subject !== '国語・語彙'); } // 選んだテストに問題がまだ無い
+function qs() { const fb = testIsEmpty(); return DATA.questions.filter(q => (q.subject === '国語・語彙' || fb || q.test === current.id) && q.id !== 'ri-0084' && !OFF.has(q.id) ); } // off（今回は出さない）は対象から外す
 function pickPool() { const ids = new Set(CONF.pick); return pool().filter(q => ids.has(q.id)); } // 今回のテスト対策
 function st(id) { return stats[id] || { w: 0, c: 0, s: 0, l: '', t: '' }; }
 // 間違えた問題は連続3回正解した3日後にもう一度。日付は端末のローカル日付。
@@ -799,7 +800,7 @@ function home() {
   const activeRangeHtml = '<div class="kid-current-range" data-noruby style="padding:10px 14px;margin:8px 10px;background:#e8f5ff;border:2px solid #7db4e3;border-radius:12px;color:#164773;font-weight:800;line-height:1.6">📚 今の学習範囲：' +
     esc(filter === '全部' ? '全教科' : filter === 'ちず' ? '地図問題' : filter === 'かく' ? '書いて答える問題' : filter) +
     ((filter !== '全部' && filter !== 'ちず' && filter !== 'かく') ? (unitN ? '（' + units[filter].map(x => esc(x)).join('・') + '）' : '（全単元）') : '') +
-    '<br>出題対象：' + p.length + '問</div>';
+    '<br>出題対象：' + p.length + '問' + (testIsEmpty() ? '<br><span class="fb-note" style="font-size:14px">' + ruby('このテストの{問題|もんだい}はまだないので、{全部|ぜんぶ}から{出|だ}すよ') + '</span>' : '') + '</div>';
   const pointBalance = rpgOn && window.RPGLife && RPG.save
     ? RPGLife.ensure(RPG.save).foodPoints || 0 : 0;
   const pointBalanceHtml = rpgOn
@@ -1028,7 +1029,7 @@ function question() {
     ${window.RPG ? RPG.stripHtml(S) : ''}
     <div id="answered-progress" aria-live="polite" style="text-align:center;background:#edf6ff;border:2px solid #b9d7f6;border-radius:12px;padding:7px 8px;color:#244777;font-size:15px;font-weight:800;margin-bottom:12px">${answeredProgressHtml()}</div>
     ${isIn ? '' : '<div class="skipw skipw-top"><span class="skip-location-label">こたえが わからないとき</span><button type="button" class="skip" id="skipc">？ わかんない</button></div>'}
-    <div class="quiz-layout-version" style="text-align:right;font-size:11px;opacity:.7;margin:0 4px 4px;color:#d6e3f4">画面配置：新しい版 B2</div>
+    ${new URLSearchParams(location.search).get('debug')==='1'?'<div class="quiz-layout-version" style="text-align:right;font-size:11px;opacity:.7;margin:0 4px 4px;color:#d6e3f4">画面配置：新しい版 B2</div>':''}
     <div class="card${q.map ? ' withmap' : ''}${waveQuestionHtml(q) || birdPhotoHtml(q) || socialPhotoHtml(q) ? ' withillustration' : ''}" style="display:flex;flex-direction:column;align-items:stretch;gap:12px"><div class="qt" style="width:100%;min-width:0;max-width:100%;flex:none;white-space:normal;overflow-wrap:break-word;text-align:center">${qr(q.q, q)}</div>${waveQuestionHtml(q)}${birdPhotoHtml(q)}${socialPhotoHtml(q)}</div>
     ${q.map ? '<div class="map' + (isIn ? ' small' : '') + '" id="map"></div>' : ''}
     ${isIn ? `<div class="inbox"><input id="ans" class="ans" type="text" inputmode="text" lang="ja" placeholder="ひらがなで かいてね" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="big go" id="submit" disabled>こたえる</button><button class="skip" id="skip">わかんない</button></div>` : ''}
