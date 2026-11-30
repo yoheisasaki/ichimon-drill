@@ -335,7 +335,7 @@ function prefecturePriority(candidates, n) {
     .sort((a,b) => (high.includes(a.id)?high.indexOf(a.id):999)-(high.includes(b.id)?high.indexOf(b.id):999))
     .slice(0,Math.max(0,limit-emblemFirst.length)));
 }
-function pickVocabulary(list, n) {
+function pickVocabularyBase(list, n) {
   const fresh = list.filter(q => !st(q.id).c && !st(q.id).w);
   const review = list.filter(q => st(q.id).c || st(q.id).w).sort((a,b) => Number(isHard(b.id))-Number(isHard(a.id)) || (st(a.id).t||'').localeCompare(st(b.id).t||''));
   const chosen = review.slice(0, Math.min(3, Math.max(0,n-fresh.length), review.length));
@@ -344,6 +344,17 @@ function pickVocabulary(list, n) {
   chosen.push(...review.filter(q=>!chosen.includes(q)).slice(0,n-chosen.length));
   return shuffle(chosen).slice(0,n);
 }
+// 「気」を使う語彙：未出題のものを1回4問まで先頭に出す。解いた後は通常の復習に戻す。
+const KI_VOCABULARY_FIRST_IDS = ["goi-ki-20261130-01","goi-ki-20261130-02","goi-ki-20261130-03","goi-ki-20261130-04","goi-ki-20261130-05","goi-ki-20261130-06","goi-ki-20261130-07","goi-ki-20261130-08","goi-ki-20261130-09","goi-ki-20261130-10","goi-ki-20261130-11","goi-ki-20261130-12"];
+function pickVocabulary(list, n) {
+  const byId = new Map(list.map(q => [q.id, q]));
+  const priority = KI_VOCABULARY_FIRST_IDS.map(id => byId.get(id))
+    .filter(q => q && !st(q.id).c && !st(q.id).w).slice(0, Math.min(4, n));
+  if (!priority.length) return pickVocabularyBase(list, n);
+  const selected = new Set(priority.map(q => q.id));
+  return priority.concat(pickVocabularyBase(list.filter(q => !selected.has(q.id)), n - priority.length)).slice(0, n);
+}
+
 const BIRD_FIRST_IDS = ["ri-0061","ri-0062","ri-0064","ri-0063","ri-bird-20261126-05","ri-bird-20261126-06","ri-bird-20261126-07","ri-bird-20261126-08","ri-bird-20261126-09","ri-bird-20261126-10","ri-bird-20261126-11","ri-bird-20261126-12","ri-bird-20261126-13","ri-bird-20261126-14","ri-bird-20261126-15","ri-bird-20261126-16","ri-bird-20261126-17","ri-bird-20261126-18","ri-bird-20261126-19"];
 const DEVELOPMENT_FIRST_IDS = ["ri-0053","ri-0066","ri-dev-20261126-hawk","ri-0054","ri-0067","ri-0055","ri-0056","ri-0068","ri-dev-20261126-fin","ri-0057","ri-0069","ri-0058","ri-0070","ri-0059","ri-0071","ri-dev-20261126-rainbow","ri-0060","ri-0072","ri-0076","ri-0085","ri-dev-20261126-lightning","ri-0075","ri-dev-20261126-triangle"];
 DEVELOPMENT_FIRST_IDS.concat(BIRD_FIRST_IDS).forEach(id=>FOCUS_IDS.add(id));
