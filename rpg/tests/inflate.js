@@ -119,5 +119,24 @@ t('色違い：属性8種×60＝480種。後半（最強を持っていても）
   });
   const s = M.ensure(C.migrateSave(load('postgame'))); s.gacha.tickets = 40; const id = C.gachaPull(s, 1).results[0].item, st0 = s.inv.stack[id] || 0; s.inv.items[id] = 1; const g2 = C.gainGear(s, id); eq(g2.dup, true); eq(s.inv.stack[id], st0 + 1, 'ダブりは かさね+1');
 });
+NAMES.forEach(n => t('ファイル取り込み：移行済みの端末に旧セーブを入れても、券（移行ボーナス）を二重に配らない：' + n, () => {
+  const mem = {}, io = { get: k => (k in mem ? mem[k] : null), set: (k, v) => { mem[k] = v; } };
+  const local = M.ensure(C.migrateSave(load(n))); ok(local.gacha.tickets >= 3); io.set(C.LS_RPG, JSON.stringify(local)); io.set('ichimon.stats.v1', '{}');
+  const old = load(n); ok(!old.inflate);
+  const r = C.applyImport(C.buildExport({ stats: {}, sel: null, rpg: old }, 1), io, 2); eq(r.ok, true);
+  const s = M.ensure(C.migrateSave(JSON.parse(io.get(C.LS_RPG)))); eq(s.inflate, 1); eq(s.gacha.tickets, 0, '券は足さない'); eq(s.gacha.migrated.bonus, 0); eq(C.validateSave(s), []);
+  eq(s.advXp, local.advXp, 'EXPの換算は端末と同じ'); eq(s.coins, local.coins); eq(s.active, null);
+}));
+t('ファイル取り込み：未移行の端末（保存なし）に旧セーブを入れたら従来どおり移行ボーナスを配る', () => {
+  const mem = {}, io = { get: k => (k in mem ? mem[k] : null), set: (k, v) => { mem[k] = v; } }; io.set('ichimon.stats.v1', '{}');
+  const r = C.applyImport(C.buildExport({ stats: {}, sel: null, rpg: load('day14') }, 1), io, 2); eq(r.ok, true);
+  const s = M.ensure(C.migrateSave(JSON.parse(io.get(C.LS_RPG)))); ok(s.gacha.tickets >= 3, '配る');
+});
+t('ファイル取り込み：移行済みの旧セーブを入れても二重換算しない', () => {
+  const mem = {}, io = { get: k => (k in mem ? mem[k] : null), set: (k, v) => { mem[k] = v; } };
+  const local = M.ensure(C.migrateSave(load('day14'))); io.set(C.LS_RPG, JSON.stringify(local)); io.set('ichimon.stats.v1', '{}');
+  C.applyImport(C.buildExport({ stats: {}, sel: null, rpg: local }, 1), io, 2);
+  const s = JSON.parse(io.get(C.LS_RPG)); eq(s.advXp, local.advXp); eq(s.coins, local.coins); eq(s.gacha.tickets, local.gacha.tickets);
+});
 console.log(JSON.stringify({ pass, fail, failures }, null, 1));
 process.exit(fail ? 1 : 0);

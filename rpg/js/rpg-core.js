@@ -434,7 +434,12 @@
       io.set(LS_BACKUP, backup);
       io.set('ichimon.stats.v1', JSON.stringify(p.data.stats));
       if (p.data.sel) io.set('ichimon.sel.v1', JSON.stringify(p.data.sel));
-      if (p.data.rpg) { const cur = io.get(LS_RPG); let rev = 0; try { rev = cur ? JSON.parse(cur).rev : 0; } catch (e) {} io.set(LS_RPG, JSON.stringify(Object.assign({}, p.data.rpg, { rev: rev + 1, active: null }))); }
+      if (p.data.rpg) {
+        const cur = io.get(LS_RPG); let rev = 0, curObj = null; try { curObj = cur ? JSON.parse(cur) : null; rev = curObj ? curObj.rev : 0; } catch (e) {}
+        // 移行済みの端末に旧セーブを入れるとき：ここで換算し、券の移行ボーナスは配らない（クラウド読込 adoptRemote と同じ）
+        const inc = curObj && curObj.inflate && !p.data.rpg.inflate ? adoptRemote(p.data.rpg, curObj) : p.data.rpg;
+        io.set(LS_RPG, JSON.stringify(Object.assign({}, inc, { rev: rev + 1, active: null })));
+      }
     } catch (e) { return { ok: false, err: ['保存に失敗した'] }; }
     return { ok: true, backup };
   }

@@ -127,7 +127,7 @@
     if (r.dup || r.ignored) return;
     if (!rv) S.lastOrigin = r.origin;
     RPG.lastGain = r.gain; RPG.persist();
-    try { RPG.toastGain(r.gain); if (RPG.onGain) RPG.onGain(r.gain, { q, ok: !!ok, S }); } catch (e) {}   // 演出の段階がここに差し込む（rpg-boost.js 予定）
+    try { const shown = RPG.onGain && RPG.onGain(r.gain, { q, ok: !!ok, S }); if (!shown) RPG.toastGain(r.gain); } catch (e) { try { RPG.toastGain(r.gain); } catch (e2) {} }   // 正解の演出は rpg-boost.js。まちがい・わかんないは小さな表示
     const st = RPG.save.active && RPG.save.active.battle.status;
     const final = !!ok && S.idx === S.queue.length - 1;   // 最後の問題の正解：結果画面へ移る前の短い最終演出（0.5秒以内）
     RPG.play(r.events, { correct: !!ok, review: !!rv, killed: !!ok && st === 'won' && r.events.some(e => e.t === 'hero'), retreated: st === 'retreat' && r.events.some(e => e.t === 'enemy'), final });
@@ -506,7 +506,7 @@
       if (!RPG.ok) { msg.textContent = 'いま保存できないので開けられません。'; ob.disabled = false; return; }
       const r = C.openChestPersist(RPG.save, RPG.store, id, NOW());
       if (!r.ok) { RPG.err = r.err === 'stale' ? 'stale' : RPG.err; msg.textContent = '保存できなかったので開けていません。もう一度試してね。'; ob.disabled = false; return; }
-      const showReceipt = chestReceipt(r.chest);
+      const showReceipt = RPG.boost && RPG.boost.chest ? () => { if (!RPG.boost.chest(C.chestView(r.chest.result, RPG.save && RPG.save.job))) chestReceipt(r.chest)(); } : chestReceipt(r.chest);   // 開封の演出は rpg-boost.js（出せなければ今までの受け取り画面）
       if (RPG.cloud && RPG.cloud.onPersist) RPG.cloud.onPersist();
       const rare = !!(r.chest.result && r.chest.result.kind === 'rare'), calm = reduceMotion(), dur = rare ? 640 : 560;
       let done = false;
@@ -602,6 +602,7 @@
   }
   RPG.bindReward = function (res) {
     snd(res.adv.lvTo > res.adv.lvFrom || res.job.lvTo > res.job.lvFrom ? 'level' : 'reward');
+    if (RPG.boost && RPG.boost.petsOfResult) RPG.boost.petsOfResult(res);   // ボスで出会ったペット
     const enb = root.document.getElementById('rwEnding'); if (enb) enb.onclick = () => { if (RPG.open) RPG.open('ending', { from: 'result' }); };
     bindChestCard(root.document.getElementById('rwDrop'), c => {   // 開けたら、コイン行を合算の1行に更新（開封前は箱のコインを足さない）
       const t = C.rewardTotals(res, c), el = root.document.getElementById('rwTotal'), nt = root.document.getElementById('rwCoinNote');

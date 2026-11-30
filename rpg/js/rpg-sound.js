@@ -14,6 +14,12 @@
     decide: [[520, .05, 'triangle', .06], [780, .07, 'triangle', .06]],
     reward: [[523, .09, 'square', .05], [659, .09, 'square', .05], [784, .09, 'square', .05], [1047, .18, 'square', .05]],
     level: [[392, .09, 'triangle', .07], [523, .09, 'triangle', .07], [659, .09, 'triangle', .07], [784, .09, 'triangle', .07], [1047, .22, 'triangle', .07]],
+    kira: [[1568, .04, 'square', .035], [2093, .04, 'square', .035], [2637, .09, 'triangle', .04]],
+    doba: [[130, .06, 'sawtooth', .08], [98, .12, 'square', .07], [73, .1, 'triangle', .07]],
+    uoo: [[330, .07, 'triangle', .06], [392, .07, 'triangle', .06], [494, .07, 'triangle', .06], [659, .07, 'triangle', .06], [880, .16, 'square', .045]],
+    rare: [[523, .08, 'triangle', .06], [784, .08, 'triangle', .06], [1047, .16, 'triangle', .06]],
+    ssr: [[392, .08, 'square', .05], [523, .08, 'square', .05], [659, .08, 'square', .05], [784, .08, 'square', .05], [1047, .12, 'square', .05], [1319, .3, 'triangle', .07]],
+    pet: [[659, .1, 'triangle', .07], [784, .1, 'triangle', .07], [988, .1, 'triangle', .07], [1319, .28, 'triangle', .07]],
     chest: [[300, .05, 'square', .05], [450, .05, 'square', .05], [600, .05, 'square', .05], [900, .16, 'triangle', .07]],
     job: [[262, .1, 'triangle', .07], [330, .1, 'triangle', .07], [392, .1, 'triangle', .07], [523, .1, 'triangle', .07], [659, .1, 'triangle', .07], [784, .3, 'triangle', .07]]
   };

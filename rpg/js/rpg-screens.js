@@ -473,7 +473,7 @@
       ${res.length ? `<div class="rs-panel gc-res"><div class="rs-h2">けっか ${res.length}こ</div>${cards}</div>` : ''}`);
   };
   AFTER.gacha = function () {
-    const pull = n => { if (!RPG.ok) return; const r = C.gachaPull(save(), n); if (!r.ok) return; UI.gres = r.results; commit(); render(); };
+    const pull = n => { if (!RPG.ok) return; const r = C.gachaPull(save(), n); if (!r.ok) return; UI.gres = r.results; commit(); render(); if (RPG.boost && RPG.boost.gacha) RPG.boost.gacha(r.results, { again: () => pull(1) }); };
     const a = doc.getElementById('gcOne'), b = doc.getElementById('gcAll');
     if (a) a.onclick = () => pull(1); if (b) b.onclick = () => pull('all');
   };
