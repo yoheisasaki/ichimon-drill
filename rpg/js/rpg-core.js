@@ -163,6 +163,7 @@
   function bestBase(save, slot, job) {
     let b = 0; Object.keys(save.inv.items).forEach(id => { const it = D.ITEMS[id]; if (it && it.slot === slot && usable(it, job)) b = Math.max(b, it.pw || 0); }); return b;
   }
+  const COLLECT_RATE = 0.5, COLLECT_MIN = 0.4;
   function pickW(rng, list) { let t = 0; list.forEach(x => { t += x[1]; }); let r = rng() * t; for (const x of list) { r -= x[1]; if (r < 0) return x[0]; } return list[0][0]; }
   // 1個えらぶ。o: {slot, minTier(0-4)}。今持っている最強（かさね込み）以上だけ。ランクは maxRank まで、たまに +1（SR以上）
   function pullGear(save, rng, o) {
@@ -175,6 +176,11 @@
     if (!pool.length) {   // 今の最強がガチャの上限より上（ランク+1や固有装備）なら、その最強をかさねる。弱い物は出さない
       pool = Object.keys(save.inv.items).map(id => D.ITEMS[id]).filter(i => i && i.slot === slot && (i.pw || 0) > 0 && usable(i, job) && i.pw >= best * 0.9999);
       if (!pool.length) pool = all.filter(i => i.rank <= rk).sort((a, b) => b.pw - a.pw).slice(0, 3);
+    }
+    // 後半も新品が出るように：まだ持っていない「色違い」（強さが最強の4割以上）を図鑑の新品として混ぜる（最強そのものは上がらない）
+    if (!o.noCollect && !overHit && rng() < COLLECT_RATE) {
+      const fresh = all.filter(i => i.rank <= rk && !save.inv.items[i.id] && i.pw >= best * COLLECT_MIN && i.pw < best * 0.9999 && (!o.minTier || TIER_IDX[i.tier] >= o.minTier));
+      if (fresh.length) pool = fresh;
     }
     const wt = i => TIER_W[i.tier] * (save.inv.items[i.id] ? 1 : 3);   // まだ持っていない装備は3倍出やすい
     let t = 0; pool.forEach(i => { t += wt(i); }); let r = rng() * t, it = pool[pool.length - 1];
@@ -322,9 +328,22 @@
     const o = levelOf(oldFn, xp || 0, oldCap); if (o.capped) return cum(newFn, Math.min(newCap, o.lv));
     return cum(newFn, o.lv) + Math.floor(newFn(o.lv) * o.into / o.need);
   }
-  function migrateInflate(s) {
+  // 冒険の途中（旧セーブの active）：旧経済では10問の清算まで何ももらえないので、途中までの獲得（答えた分）を旧い物差しのまま先に確定してから換算する
+  function settleOldActive(s) {
+    const a = s.active; if (!a || !a.basic) return null;
+    const N = a.basic.n || 0, Cc = a.basic.c || 0, R = a.reviews && a.reviews.ok ? a.reviews.ok.length : 0, sl = a.slot || {};
+    if (a.id && s.ledger && s.ledger.settled && s.ledger.settled[a.id]) return null;
+    const xp = (10 * N + 5 * Cc + 5 * R) * (sl.xpMult || 1), coin = (4 * N + 2 * Cc) * (sl.coinMult || 1);
+    if (!(xp || coin)) return null;
+    if (!levelOf(OLD_NEED.hero, s.advXp || 0, OLD_CAP.hero).capped) s.advXp = (s.advXp || 0) + xp;
+    const j = a.hero && a.hero.job; if (j && s.jobXp && s.jobXp[j] != null && !levelOf(OLD_NEED[D.JOBS[j].tier], s.jobXp[j], OLD_CAP.job).capped) s.jobXp[j] += xp;
+    s.coins = (s.coins || 0) + coin;
+    return { n: N, xp, coin };
+  }
+  function migrateInflate(s, opt) {
     if (s.inflate) return s;
-    const adv0 = s.stats && s.stats.adventures || 0;
+    const noBonus = !!(opt && opt.noBonus);
+    const adv0 = s.stats && s.stats.adventures || 0, act = settleOldActive(s);
     s.advXp = convXp(OLD_NEED.hero, OLD_CAP.hero, NEED.hero, CAP.hero, s.advXp);
     D.JOB_IDS.forEach(j => { const t = NEED[D.JOBS[j].tier]; s.jobXp[j] = convXp(OLD_NEED[D.JOBS[j].tier], OLD_CAP.job, t, CAP.job, s.jobXp[j]); });
     // 道のり：地域と、地域の中の進み具合の割合を保つ
@@ -338,10 +357,17 @@
     s.settings = s.settings || {}; if (s.settings.sound == null) s.settings.sound = true;
     const g = ensureGacha(s); let pts = 0;
     if (s.life && +s.life.foodPoints > 0) { pts = Math.floor(s.life.foodPoints / 5); s.life.foodPoints = s.life.foodPoints % 5; }
-    g.tickets += pts + 3 + Math.min(27, adv0); g.migrated = { pts, bonus: 3 + Math.min(27, adv0) };
+    const bonus = noBonus ? 0 : 3 + Math.min(27, adv0), ptsT = noBonus ? 0 : pts;
+    g.tickets += ptsT + bonus; g.migrated = { pts: ptsT, bonus, active: act, noBonus: noBonus || undefined };   // migrated ＝ 移行済みの印（券を配った記録）
     s.inflate = 1; return s;
   }
   // v1 → v2：外見選択の廃止（顔・髪型・肌・髪色を捨てる。衣装 outfit・職・装備・進行はそのまま）
+  // クラウドから読んだセーブを取り込む。端末がすでに移行済み（券を配り済み）なら、旧セーブの移行では券を配らない（二重に付けない）
+  function adoptRemote(remote, local) {
+    const s = migrateSave(JSON.parse(JSON.stringify(remote)));
+    if (!s.inflate && s.progress && s.jobXp && s.stats) migrateInflate(s, { noBonus: !!(local && local.inflate) });
+    return s;
+  }
   function migrateSave(o) {
     if (!o || typeof o !== 'object' || Array.isArray(o)) return o;
     if (o.v === 1) o.v = SAVE_VERSION;
@@ -454,5 +480,5 @@
     v.up = v.lv > v.lvFrom; v.advUp = o.advFrom != null && o.advTo != null && o.advTo > o.advFrom ? { from: o.advFrom, to: o.advTo } : null;
     return v;
   }
-  return { migrateInflate, ensureGacha, grantAnswer, discoverPet, untilNext, comboMult, xpPerCorrect, coinPerCorrect, coinScale, pullGear, gainGear, gachaPull, bestPw, effPw, stackOf, XQ, QPL, OLD_NEED, OLD_CAP, DAILY_GOAL, DAILY_TICKETS, CORRECT_PER_TICKET, TIER_IDX, LS_RPG, LS_BACKUP, SAVE_VERSION, migrateSave, WELCOME_COIN, ADV_UNIT, REVIEW_MAX, NEED, CAP, cum, levelOf, jobLevel, heroLevel, jobLevels, nextSkill, dayKey, xpMultOf, coinMultOf, todayKey, reserveSlot, hashStr, rngFrom, maxRank, oreId, oreName, addMat, grantItem, rewardTotals, chestView, growthView, rollChest, applyChest, addSealedChest, chestById, sealedChests, openChest, openChestPersist, migrateChests, canBuy, buy, equip, bestOwned, canChangeJob, newSave, validateSave, makeStore, buildExport, parseImport, applyImport };
+  return { migrateInflate, adoptRemote, ensureGacha, grantAnswer, discoverPet, untilNext, comboMult, xpPerCorrect, coinPerCorrect, coinScale, pullGear, gainGear, gachaPull, bestPw, effPw, stackOf, XQ, QPL, OLD_NEED, OLD_CAP, DAILY_GOAL, DAILY_TICKETS, CORRECT_PER_TICKET, TIER_IDX, LS_RPG, LS_BACKUP, SAVE_VERSION, migrateSave, WELCOME_COIN, ADV_UNIT, REVIEW_MAX, NEED, CAP, cum, levelOf, jobLevel, heroLevel, jobLevels, nextSkill, dayKey, xpMultOf, coinMultOf, todayKey, reserveSlot, hashStr, rngFrom, maxRank, oreId, oreName, addMat, grantItem, rewardTotals, chestView, growthView, rollChest, applyChest, addSealedChest, chestById, sealedChests, openChest, openChestPersist, migrateChests, canBuy, buy, equip, bestOwned, canChangeJob, newSave, validateSave, makeStore, buildExport, parseImport, applyImport };
 });

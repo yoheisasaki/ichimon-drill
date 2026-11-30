@@ -51,7 +51,7 @@
       RPG.io.set(key,original);
       if(RPG.io.get(key)!==original)return fail('バックアップできなかったため、読み込みを中止しました');
     }catch(e){return fail('バックアップできなかったため、読み込みを中止しました');}
-    const s=C.migrateSave(JSON.parse(JSON.stringify(x.save)));
+    const s=C.adoptRemote(x.save,RPG.save);
     s.rev=RPG.save.rev;
     const result=RPG.store.save(s);
     if(!result.ok)return fail('端末への保存に失敗しました。上書きしません');

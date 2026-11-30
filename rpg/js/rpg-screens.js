@@ -456,7 +456,7 @@
   const NPC_OF = { guild: 'mira', forge: 'toto', ship: 'luca' };
   const npcImg = (id, alt) => { const k = NPC_OF[id], im = k && (alt && imgOf('npc_' + k + '_alt') || imgOf('npc_' + k)), a2 = k && imgOf('npc_' + k + '_alt'); return im ? `<img class="rs-npc" alt="" src="${im.src}"${a2 ? ` data-alt="${a2.src}" data-base="${imgOf('npc_' + k).src}"` : ''}>` : ''; };
   const NPC_WHO = { 'ミラ': 'mira', 'トト': 'toto', 'ルカ': 'luca', '黒鎧の騎士': 'knight' };
-  const TILES = [['shop', '店', 'shop', '買う・売る', 'shop'], ['jobs', '転職', 'guild', 'ギルド', 'guild'], ['forge', '鍛冶屋', 'forge', '強くする', 'forge'], ['codex', '図鑑', 'room', '敵・装備', 'codex'], ['equip', '装備', 'shop', '着がえる', 'equip'], ['loadout', '技・作戦', 'temple', '神殿', 'temple'], ['gacha', 'ガチャ', 'guild', '券でひく', 'ach'], ['look', '名前・衣装', 'room', '自室', 'room']];
+  const TILES = [['shop', '店', 'shop', '買う・売る', 'shop'], ['jobs', '転職', 'guild', 'ギルド', 'guild'], ['forge', '鍛冶屋', 'forge', '強くする', 'forge'], ['codex', '図鑑', 'room', '敵・装備', 'codex'], ['equip', '装備', 'shop', '着がえる', 'equip'], ['loadout', '技・作戦', 'temple', '神殿', 'temple'], ['ach', '実績', 'guild', 'ギルド', 'ach'], ['look', '名前・衣装', 'room', '自室', 'room'], ['gacha', 'ガチャ', 'temple', '券でひく', 'gacha']];
   VIEWS.town = function () {
     const tiles = TILES.map(([to, nm, cls, cap, t]) => `<button class="rs-tile t-${t}" data-go="${to}" data-p='{"back":"town"}'><span class="rs-tile-t"><b>${kr(nm)}</b><small>${kr(cap)}</small></span></button>`).join('');
     return frame('風待ちの町', `<div class="rs-stage rs-stage-town">${heroCv('town')}${followers()}</div><div class="rs-tiles" role="group" aria-label="まちの入口">${tiles}</div>`, { back: false });

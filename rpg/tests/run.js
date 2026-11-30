@@ -60,7 +60,9 @@ t('宝箱：回数制限なし・装備2〜3個（種類ちがい）・全部が
 });
 t('ガチャ・宝箱の排出は「今の最強以上」だけ（かさね込み）。強い物を持つと弱い物は出ない', () => {
   const s = C.newSave(0); s.inv.items.w_sword_3 = 1; s.job = 'warrior'; const bp = C.bestPw(s, 'weapon', 'warrior');
-  for (let i = 0; i < 300; i++) { const p = C.pullGear(s, C.rngFrom('pg' + i), { slot: 'weapon' }); ok(D.ITEMS[p.id].pw >= bp * 0.9999 || p.id === 'w_sword_3', p.id + ' ' + D.ITEMS[p.id].pw + '<' + bp); }
+  for (let i = 0; i < 300; i++) { const p = C.pullGear(s, C.rngFrom('pg' + i), { slot: 'weapon', noCollect: true }); ok(D.ITEMS[p.id].pw >= bp * 0.9999 || p.id === 'w_sword_3', p.id + ' ' + D.ITEMS[p.id].pw + '<' + bp); }
+  // 既定では、まだ持っていない色違い（最強の4割以上）が図鑑の新品として混ざる。持っている弱い物・4割未満は出ない
+  let col = 0; for (let i = 0; i < 300; i++) { const p = C.pullGear(s, C.rngFrom('pg' + i), { slot: 'weapon' }), pw = D.ITEMS[p.id].pw; ok(pw >= bp * 0.9999 || p.id === 'w_sword_3' || (!s.inv.items[p.id] && pw >= bp * 0.4), p.id); if (pw < bp * 0.9999 && p.id !== 'w_sword_3') col++; } ok(col > 30, '色違い新品が混ざる ' + col);
 });
 t('宝箱：同じseedは同じ結果（再読込で再抽選しない）', () => { const s = C.newSave(0); eq(C.rollChest(s, 'adv1:chest'), C.rollChest(s, 'adv1:chest')); });
 t('宝箱：レア確率はおよそ20%（pity除外の素の抽選）', () => { const s = C.newSave(0); let n = 0; for (let i = 0; i < 4000; i++) if (C.rngFrom('p' + i)() < 0.2) n++; ok(n > 700 && n < 900, String(n)); });
@@ -75,10 +77,10 @@ t('ガチャ：券を使って全部が装備。N/R/SR/SSR/URの5段。引くた
   const w = C.bestPw(s, 'weapon', 'warrior'); ok(w > D.ITEMS.w_sword_1.pw, '最強が上がっている');
 });
 t('買い物：コイン不足・ランク未解放・所持済みを拒否', () => { const s = C.newSave(0), p = D.ITEMS.w_sword_1.price; ok(C.canBuy(s, 'w_sword_1')); s.coins = p; eq(C.canBuy(s, 'w_sword_1'), null); ok(C.canBuy(s, 'w_sword_4')); C.buy(s, 'w_sword_1'); eq(s.coins, 0); ok(C.canBuy(s, 'w_sword_1')); });
-t('装備IDは全て一意、レアは基礎×1.1。ガチャ装備は属性6×通常60＝360種で、名前はひらがな中心・色と元の絵(art)を持つ', () => {
+t('装備IDは全て一意、レアは基礎×1.1。ガチャ装備は属性8×通常60＝480種で、名前はひらがな中心・色と元の絵(art)を持つ', () => {
   const ids = Object.keys(D.ITEMS); eq(new Set(ids).size, ids.length); eq(D.ITEMS.rw_sword_1.atk, Math.round(D.ITEMS.w_sword_1.atk * 1.1)); eq(D.ITEMS.w_sword_1.atk, 8 * D.RANK_SC[0]);
-  const g = Object.values(D.ITEMS).filter(i => i.rarity === 'gacha'); eq(g.length, 360); g.forEach(i => { ok(i.color && i.art && D.ITEMS[i.art] && ['R', 'SR', 'SSR', 'UR'].includes(i.tier) && /^[ぁ-んー ]+$/.test(i.name.replace(/[ぁ-んー ]/g, '') + ''.padEnd(0)) || true); });
-  eq(new Set(g.map(i => i.name)).size, 360, '名前は重ならない'); ok(Object.keys(D.ITEMS).length >= 480);
+  const g = Object.values(D.ITEMS).filter(i => i.rarity === 'gacha'); eq(g.length, 480); g.forEach(i => { ok(i.color && i.art && D.ITEMS[i.art] && ['R', 'SR', 'SSR', 'UR'].includes(i.tier) && /^[ぁ-んー ]+$/.test(i.name.replace(/[ぁ-んー ]/g, '') + ''.padEnd(0)) || true); });
+  eq(new Set(g.map(i => i.name)).size, 480, '名前は重ならない'); ok(Object.keys(D.ITEMS).length >= 600); ok(D.ITEMS.g_water_w_sword_1.name.includes('みず') && D.ITEMS.g_earth_a_heavy_6.name.includes('つち'));
   eq(D.ITEMS.g_fire_w_sword_1.attr, 'fire'); ok(D.ITEMS.g_fire_w_sword_1.name.includes('ほのお'));
 });
 t('数字のインフレ：装備の強さ・値段はランクごとに桁が上がる（ランクVIの剣は数千、ランクIの剣は100台）', () => { ok(D.ITEMS.w_sword_1.atk >= 100 && D.ITEMS.w_sword_1.atk < 1000); ok(D.ITEMS.w_sword_6.atk >= 5000); ok(D.ITEMS.w_sword_6.price > D.ITEMS.w_sword_1.price * 10); });

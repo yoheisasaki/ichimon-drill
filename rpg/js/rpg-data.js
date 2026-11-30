@@ -403,11 +403,11 @@
       add({ id: `rx_${c}_${r + 1}`, slot: 'acc', cat: c, wish: 'acc', rank: r + 1, tier: 'R', rarity: 'rare', name: RARE_NAMES[c][r], price: base.price, fx: RARE_FX[c](r) });
     });
   }
-  // ---------- ガチャ装備：属性6 × 既存の通常装備60 ＝ 360種（既存IDは残して足すだけ。アイコンは art の既存絵を色づけで使う） ----------
-  const ATTRS = [['fire', 'ほのお', '#ff5a3c', 'fire'], ['ice', 'こおり', '#6fd3ff', 'ice'], ['thunder', 'かみなり', '#ffd23c', 'thunder'], ['light', 'ひかり', '#fff3a0', 'light'], ['dark', 'やみ', '#7a4fb8', null], ['wind', 'かぜ', '#5fe0a0', null]];
+  // ---------- ガチャ装備：属性8 × 既存の通常装備60 ＝ 480種（既存IDは残して足すだけ。アイコンは art の既存絵を色づけで使う） ----------
+  const ATTRS = [['fire', 'ほのお', '#ff5a3c', 'fire'], ['ice', 'こおり', '#6fd3ff', 'ice'], ['thunder', 'かみなり', '#ffd23c', 'thunder'], ['light', 'ひかり', '#fff3a0', 'light'], ['dark', 'やみ', '#7a4fb8', null], ['wind', 'かぜ', '#5fe0a0', null], ['water', 'みず', '#3c8cff', 'water'], ['earth', 'つち', '#b08a4a', null]];
   const TIERS = ['N', 'R', 'SR', 'SSR', 'UR'];
   const TIER_MULT = { N: 1, R: 1.25, SR: 1.5, SSR: 2, UR: 3 }, TIER_FX = { N: 1, R: 1.15, SR: 1.3, SSR: 1.5, UR: 1.8 };
-  const TIER_ROT = ['R', 'SR', 'SR', 'SSR', 'SSR', 'UR'];   // 同じ（種類×ランク）の6属性が R1・SR2・SSR2・UR1 になる
+  const TIER_ROT = ['R', 'SR', 'SR', 'SSR', 'SSR', 'UR'];   // 同じ（種類×ランク）の属性が R・SR・SSR・UR にばらける
   const CAT_WORD = { sword: 'つるぎ', staff: 'つえ', dagger: 'たんけん', bow: 'ゆみ', heavy: 'よろい', light: 'かるよろい', robe: 'ろーぶ', charm: 'おまもり', shieldorn: 'たてかざり', ring: 'ゆびわ' };
   const RANK_ADJ = ['ちいさな', 'かたい', 'するどい', 'かがやく', 'でんせつの', 'しんわの'];
   const CAT_ORDER = ['sword', 'staff', 'dagger', 'bow', 'heavy', 'light', 'robe', 'charm', 'shieldorn', 'ring'];

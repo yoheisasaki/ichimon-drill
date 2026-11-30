@@ -75,5 +75,49 @@ t('1日目と1週目：20問の1日で、券・ガチャ・宝箱・落とし物
   for (let k = 0; k < 2; k++) { const ms = Date.UTC(2026, 10, 18, 1 + k); A.begin(s, ms); for (let i = 0; i < 10; i++) { const r = A.recordAnswer(s, { rid: 'd' + k + i, kind: 'basic', correct: rng() < 0.7, qid: 'q' }, ms); tk += r.gain.tickets; dr += r.gain.drops.length; } const res = A.settle(s, ms); if (res.chestId) ch++; }
   ok(tk >= 5 && tk <= 10, '券 ' + tk); ok(dr >= 4, '落とし物 ' + dr); eq(ch, 2); const gp = C.gachaPull(s, 'all'); ok(gp.results.length >= 5 && gp.results.length <= 10, 'ガチャ ' + gp.results.length);
 });
+// ---- 追加：冒険の途中・クラウド再読込・街の入口・色違い新品 ----
+// 旧セーブ（v1/v2）に「10問の途中」（旧経済では未清算）を足したもの
+const withActive = (n, N, Cc, R, slot) => { const o = load(n); o.active = { id: 'advX-1', no: 9, started: 1, step: o.progress.step, route: {}, enemyId: 'slime', hero: { job: o.job, jobLv: 1, advLv: 1, equip: o.equip }, slot: slot || null, basic: { n: N, c: Cc }, reviews: { ok: new Array(R).fill('o'), pending: [], used: 0 }, seq: N, events: {}, battle: {} }; return o; };
+NAMES.forEach(n => t('旧セーブ ' + n + ' ＋冒険の途中：捨てずに清算（答えた分の獲得を確定）してから移行。レベルも所持金も下がらない', () => {
+  const base = load(n), o = withActive(n, 6, 4, 1, { no: 2, key: 'k', xpMult: 2, coinMult: 2 });
+  const plain = M.ensure(C.migrateSave(JSON.parse(JSON.stringify(base)))), s = M.ensure(C.migrateSave(o));
+  eq(C.validateSave(s), [], '検証を通る'); eq(s.active, null);
+  const xp = (10 * 6 + 5 * 4 + 5 * 1) * 2, coin = (4 * 6 + 2 * 4) * 2;
+  eq(s.gacha.migrated.active, { n: 6, xp, coin }, '清算の記録');
+  ok(s.coins >= plain.coins + coin * 10 - 1, 'コインが増える ' + s.coins + ' vs ' + plain.coins);
+  ok(s.advXp >= plain.advXp && s.jobXp[s.job] >= plain.jobXp[s.job], 'EXPが増える（捨てていない）');
+  ok(C.heroLevel(s.advXp).lv >= C.heroLevel(plain.advXp).lv);
+  eq(JSON.stringify(M.ensure(JSON.parse(JSON.stringify(s)))), JSON.stringify(s), '2回目は何も変えない（清算の二重付与なし）');
+}));
+t('冒険の途中が0問・清算済みの箱IDなら何も足さない。スロット無し（null）は×1で計算', () => {
+  const a = M.ensure(C.migrateSave(withActive('day14', 0, 0, 0))), b = M.ensure(C.migrateSave(load('day14'))); eq(a.gacha.migrated.active, null); eq(a.coins, b.coins); eq(a.advXp, b.advXp);
+  const o = withActive('day14', 10, 10, 0); o.ledger.settled['advX-1'] = { xp: 1, coin: 1 }; const c = M.ensure(C.migrateSave(o)); eq(c.gacha.migrated.active, null); eq(c.coins, b.coins);
+  const d = M.ensure(C.migrateSave(withActive('day14', 3, 3, 0))); eq(d.gacha.migrated.active, { n: 3, xp: 45, coin: 18 });
+});
+NAMES.forEach(n => t('クラウドの旧セーブを読み直しても、端末が移行済みなら移行ボーナス（券）を二重に配らない：' + n, () => {
+  const local = M.ensure(C.migrateSave(load(n))), t0 = local.gacha.tickets; ok(t0 >= 3);
+  const remote = load(n); ok(!remote.inflate);
+  const s = M.ensure(C.adoptRemote(remote, local)); eq(s.inflate, 1); eq(s.gacha.tickets, 0, '券は足さない'); eq(s.gacha.migrated.bonus, 0); eq(s.gacha.migrated.pts, 0);
+  eq(C.validateSave(s), []); eq(s.advXp, local.advXp, 'EXPの換算は端末と同じ'); eq(s.coins, local.coins);
+  eq(JSON.stringify(M.ensure(C.adoptRemote(JSON.parse(JSON.stringify(s)), local))), JSON.stringify(s), '何度読んでも同じ');
+  const fresh = M.ensure(C.adoptRemote(load(n), null)); ok(fresh.gacha.tickets >= 3, '端末が未移行（初回）なら従来どおり配る');
+  const already = Object.assign({}, local); eq(JSON.stringify(C.adoptRemote(already, local)), JSON.stringify(M.ensure(C.migrateSave(JSON.parse(JSON.stringify(already))))), '移行済みのクラウドはそのまま');
+}));
+t('街の入口：実績はもとの位置に戻り、ガチャは別の入口（9つ目・横いっぱい）として足してある', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../js/rpg-screens.js'), 'utf8'), css = fs.readFileSync(path.join(__dirname, '../css/rpg-screens.css'), 'utf8');
+  const m = src.match(/const TILES = \[(.*)\];/)[1], ids = [...m.matchAll(/\['(\w+)', '/g)].map(x => x[1]);
+  eq(ids, ['shop', 'jobs', 'forge', 'codex', 'equip', 'loadout', 'ach', 'look', 'gacha']); ok(/\.t-gacha\{[^}]*grid-column:1\/-1/.test(css)); ok(/\.t-ach\{/.test(css)); ok(/VIEWS\.ach\s*=/.test(src), '実績の画面がある');
+});
+t('色違い：属性8種×60＝480種。後半（最強を持っていても）ガチャから未所持の色違いが「新品」で出続け、最強は下がらない', () => {
+  eq(Object.values(D.ITEMS).filter(i => i.rarity === 'gacha').length, 480); eq(D.ATTRS.length, 8);
+  ['postgame', 'ch2end'].forEach(n => {
+    const s = M.ensure(C.migrateSave(load(n))); s.gacha.tickets = 300; const bestBefore = ['weapon', 'armor', 'acc'].map(sl => C.bestPw(s, sl, s.job)), own0 = Object.keys(s.inv.items).length;
+    const r = C.gachaPull(s, 'all').results, fresh = r.filter(x => !x.dup).length; ok(fresh >= 30, n + ' 新品 ' + fresh + '/300');
+    ['weapon', 'armor', 'acc'].forEach((sl, i) => ok(C.bestPw(s, sl, s.job) >= bestBefore[i], '最強が下がらない'));
+    eq(Object.keys(s.inv.items).length, own0 + fresh); Object.keys(s.inv.items).forEach(id => ok(s.codex.items[id], '図鑑に載る'));
+    r.filter(x => !x.dup).forEach(x => ok(x.delta >= 0 && (x.newBest || x.delta === 0 || !x.usable)));
+  });
+  const s = M.ensure(C.migrateSave(load('postgame'))); s.gacha.tickets = 40; const id = C.gachaPull(s, 1).results[0].item, st0 = s.inv.stack[id] || 0; s.inv.items[id] = 1; const g2 = C.gainGear(s, id); eq(g2.dup, true); eq(s.inv.stack[id], st0 + 1, 'ダブりは かさね+1');
+});
 console.log(JSON.stringify({ pass, fail, failures }, null, 1));
 process.exit(fail ? 1 : 0);
