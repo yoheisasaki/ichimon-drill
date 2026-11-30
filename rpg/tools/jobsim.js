@@ -11,7 +11,7 @@ const LEVEL_OF = { base: 10, adv: 20, top: 20 };
 
 function fight(job, jobLv, advLv, g, acc, seed, tactic, skills) {
   const rng = C.rngFrom(seed), route = D.ROUTE[g], jobs = jobsAt(job, jobLv);
-  const rank = g < 24 ? 1 : g < 48 ? 2 : 3;
+  const rank = g < 10 ? 1 : g < 20 ? 2 : 3;   // 道のり120（インフレ後）：ランクIIは約10冒険目、IIIは約20冒険目
   const st = B.newBattle({ job, jobLv, advLv, equip: equipFor(job, rank), skills: skills || B.recommendLoadout(job, jobs), tactic: tactic || 'auto', enemyId: route.enemy, enemyStats: route.stats });
   const use = {}, why = {}; let nCorrect = 0, answers = 0, dmgTaken = 0, pendingRev = 0;
   for (let i = 0; i < 10; i++) {
@@ -28,8 +28,8 @@ function jobReport(job, lvls, opts) {
   const rows = [];
   for (const jobLv of lvls) {
     const agg = { use: {}, win: 0, retreat: 0, n: 0, hp: 0, why: {}, enemyLeft: 0 };
-    const advLv = Math.max(5, Math.min(40, Math.round(jobLv * 0.9 + 8)));
-    [24, 36, 50, 62, 21, 45, 69].forEach(g => {
+    [8, 14, 20, 28, 40, 60, 90].forEach(g => {
+      const advLv = Math.max(5, Math.round(1 + 0.85 * g));   // 冒険 g 回目の主人公Lv（約10問で1Lv）
       for (let seed = 1; seed <= 25; seed++) {
         const r = fight(job, jobLv, advLv, g, opts.acc || (seed % 2 ? 0.5 : 0.8), `${job}:${jobLv}:${g}:${seed}`, opts.tactic, opts.skills);
         agg.n++; agg.win += r.win; agg.retreat += r.retreat; agg.hp += r.hpLeft; agg.enemyLeft += r.enemyLeft;

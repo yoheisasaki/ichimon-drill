@@ -11,21 +11,23 @@
 
   // ---------- 能力値 ----------
   function baseStats(advLv, job) {
-    const L = Math.max(1, advLv), m = D.JOBS[job].mod;
-    return { hp: (50 + 5 * (L - 1)) * m[0], atk: (10 + 2 * (L - 1)) * m[1], def: (4 + Math.floor((L - 1) / 2)) * m[2] };
+    // 成長式（基準レベル ℓ）に、桁を上げる倍率 SC(Lv) を掛ける。戦闘の釣り合いは ×SC でも変わらない（防御の定数 K も同じ倍率）
+    const L = Math.max(1, advLv), m = D.JOBS[job].mod, l = D.heroEq(L), sc = D.SC(L);
+    return { hp: (50 + 5 * (l - 1)) * sc * m[0], atk: (10 + 2 * (l - 1)) * sc * m[1], def: (4 + Math.floor((l - 1) / 2)) * sc * m[2] };
   }
   // equip: {weapon, armor, acc} はアイテムID。職業パッシブ・装備効果の合算も返す
   function heroStats(advLv, job, jobLv, equip) {
     const b = baseStats(advLv, job), it = id => (id && D.ITEMS[id]) || null;
     const w = it(equip && equip.weapon) || D.START_WEAPON, a = it(equip && equip.armor), x = it(equip && equip.acc);
     const fx = {};
-    const enh = (equip && equip.enh) || {}, xe = 1 + D.ENH_STEP * (enh.acc || 0);   // 強化：武器・防具は数値、アクセサリーは効果量に掛ける
+    const enh = (equip && equip.enh) || {}, stk = (equip && equip.stk) || {}, xe = 1 + D.ENH_STEP * (enh.acc || 0);
+    const sm = n => 1 + D.STACK_STEP * (n || 0);   // かさね：+1ごとに基準+3%（+99まで）   // 強化：武器・防具は数値、アクセサリーは効果量に掛ける
     [a, x, w].forEach(i => { if (i && i.fx) Object.keys(i.fx).forEach(k => { fx[k] = k === 'elemAdd' ? i.fx[k] : (fx[k] || 0) + i.fx[k] * (i === x ? xe : 1); }); });
     let hpPct = fx.hpPct || 0;
     if (job === 'warrior' && jobLv >= 3) hpPct += 0.15;
     if (D.JOBS[job].tier === 'base' && jobLv >= 20) hpPct += 0.05;
     const maxHp = Math.floor(b.hp * (1 + hpPct));
-    return { maxHp, atk: Math.floor(b.atk) + (w.atk || 0) + D.enhBonus(w, enh.weapon), def: Math.floor(b.def) + (a ? (a.def || 0) + D.enhBonus(a, enh.armor) : 0), fx };
+    return { maxHp, atk: Math.floor(b.atk) + Math.round((w.atk || 0) * sm(stk.weapon)) + D.enhBonus(w, enh.weapon), def: Math.floor(b.def) + (a ? Math.round((a.def || 0) * sm(stk.armor)) + D.enhBonus(a, enh.armor) : 0), fx };
   }
 
   // ---------- 技の有効値（職業レベルによる強化） ----------
@@ -81,11 +83,12 @@
     const p = { imbue: null, shield: 0, shadow: 0, last: null, seal: null, aim: 0, fly: false, star: 0, lastKind: null, lastSkill: null };
     if (o.job === 'ranger' && o.jobLv >= 15) p.aim = 1;
     if (o.job === 'starseer' && o.jobLv >= 15) p.star = 1;
-    const e = { id: ed.id, name: ed.name, boss: ed.boss, maxHp: ed.hp, hp: o.enemyHp == null ? ed.hp : Math.max(1, o.enemyHp), atk: ed.atk, def: ed.def, weak: ed.weak, pattern: ed.pattern, pi: 0, count: 0, guarded: false, brace: 0, atkDown: null, tele: false };
+    const K = 100 * D.SC(Math.max(1, o.advLv));   // 防御の定数（昔の100）。能力値の桁に合わせる
+    const e = { K, id: ed.id, name: ed.name, boss: ed.boss, maxHp: ed.hp, hp: o.enemyHp == null ? ed.hp : Math.max(1, o.enemyHp), atk: ed.atk, def: ed.def, weak: ed.weak, pattern: ed.pattern, pi: 0, count: 0, guarded: false, brace: 0, atkDown: null, tele: false };
     e.tele = e.pattern[0].k === 'big';
     return {
       v: 1, status: 'fight', turn: 0, used: {}, cast: {},
-      hero: { job: o.job, jobLv: o.jobLv, advLv: o.advLv, maxHp: hs.maxHp, hp: hs.maxHp, atk: hs.atk, def: hs.def, fx: hs.fx, gauge, skills: (o.skills || []).slice(0, 3), tactic: ATTACK_TACTICS.includes(o.tactic) ? o.tactic : 'auto', p, guard: null, flags: {} },
+      hero: { K, job: o.job, jobLv: o.jobLv, advLv: o.advLv, maxHp: hs.maxHp, hp: hs.maxHp, atk: hs.atk, def: hs.def, fx: hs.fx, gauge, skills: (o.skills || []).slice(0, 3), tactic: ATTACK_TACTICS.includes(o.tactic) ? o.tactic : 'auto', p, guard: null, flags: {} },
       enemy: e
     };
   }
@@ -97,7 +100,8 @@
     let raw = 0;
     hits.forEach(x => { raw += h.atk * x[0] * elemMult(e, x[1]); });
     const ig = o.ig || 0, def = e.def * (1 - ig);
-    let v = raw * (o.temp || 1) * 100 / (100 + def);
+    const K = h.K || e.K || 100;
+    let v = raw * (o.temp || 1) * K / (K + def);
     if (e.guarded && !o.igTG) v *= 0.6;
     if (e.brace) v *= 1 - e.brace;
     return Math.max(1, Math.floor(v));
@@ -209,7 +213,8 @@
   function incoming(h, e, a) {
     if (!a || (a.k !== 'atk' && a.k !== 'big')) return 0;
     const down = e.atkDown ? 1 - e.atkDown.pct : 1;
-    return Math.max(1, Math.floor(e.atk * a.m * down * 100 / (100 + h.def)));
+    const K = h.K || e.K || 100;
+    return Math.max(1, Math.floor(e.atk * a.m * down * K / (K + h.def)));
   }
   function totalReduce(h, firstUse, a) {
     const hx = h.fx || {};
@@ -286,7 +291,7 @@
       if (hs.length) { hs.sort((a, b) => (b.ev.heal + b.ev.dmg * 0.3) - (a.ev.heal + a.ev.dmg * 0.3)); return { act: hs[0].act, why: 'heal-early' }; }
     }
     // 4. 攻撃（ゲージ1あたりの上乗せが大きいもの。連携・蓄積も価値に含める）
-    const unit = Math.max(1, h.atk * 100 / (100 + e.def)), base = pv[0];
+    const KK = h.K || e.K || 100, unit = Math.max(1, h.atk * KK / (KK + e.def)), base = pv[0];
     const val = x => x.ev.dmg + stackValue(x.st.hero) * unit + x.ev.heal * 0.8 + guardValue(h, e, x.st.hero, unit);
     const baseV = val(base);
     if (h.gauge >= GAUGE_MAX) {  // ゲージが満タンなら、上乗せ分が最大のものを使う（取りこぼし防止）
@@ -313,7 +318,7 @@
   }
   function guardValue(h0, e, h1, unit) {
     const g0 = h0.guard ? h0.guard.pct * h0.guard.left : 0, g1 = h1.guard ? h1.guard.pct * h1.guard.left : 0;
-    const per = e.atk * 100 / (100 + h0.def);
+    const per = e.atk * (h0.K || e.K || 100) / ((h0.K || e.K || 100) + h0.def);
     return Math.max(0, g1 - g0) * per * 0.9;
   }
 

@@ -21,7 +21,7 @@
     const advLv = C.heroLevel(save.advXp).lv, jobs = C.jobLevels(save), job = save.job, jobLv = jobs[job];
     let skills = save.loadout.skills;
     if (!skills || B.validateLoadout(job, jobs, skills, jobs.warrior >= 5 || jobs.mage >= 5 || jobs.priest >= 5 || jobs.thief >= 5).length) skills = B.recommendLoadout(job, jobs);
-    return { job, jobLv, advLv, equip: Object.assign({}, save.equip, { enh: { weapon: M.enhLv(save, save.equip.weapon), armor: M.enhLv(save, save.equip.armor), acc: M.enhLv(save, save.equip.acc) } }), skills, tactic: save.loadout.tactic };
+    return { job, jobLv, advLv, equip: Object.assign({}, save.equip, { enh: { weapon: M.enhLv(save, save.equip.weapon), armor: M.enhLv(save, save.equip.armor), acc: M.enhLv(save, save.equip.acc) }, stk: { weapon: C.stackOf(save, save.equip.weapon), armor: C.stackOf(save, save.equip.armor), acc: C.stackOf(save, save.equip.acc) } }), skills, tactic: save.loadout.tactic };
   }
   function begin(save, ms) {
     if (save.active) return save.active;
@@ -37,6 +37,7 @@
     save.active = {
       id: 'adv' + n + '-' + (ms || 0).toString(36), no: n, started: ms || 0, step: r.quest ? M.questState(save, r.quest).step : save.progress.step, route: { region: r.region, point: r.point, seg: r.seg, boss: r.boss, rematch: r.rematch, quest: r.quest || null, bg: r.bg || null, g: r.g },
       enemyId: r.enemy, hero: snap, slot: null, basic: { n: 0, c: 0 }, reviews: { ok: [], pending: [], used: 0 }, seq: 0, events: {},
+      lv0: { adv: C.heroLevel(save.advXp).lv, job: C.jobLevel(save.job, save.jobXp[save.job]).lv }, gain: { xp: 0, coin: 0, tickets: 0, drops: [], pets: [], best: 0 },
       battle
     };
     M.onBegin(save);
@@ -57,13 +58,17 @@
       var origin = a.id + ':b' + a.basic.n;
     } else {
       if (!ev.origin || !ev.origin.startsWith(a.id + ':')) return { ignored: true, events: [] };   // 手動の「もう1回」など：冒険に影響しない
-      origin = ev.origin;
+      origin = ev.origin; var reviewDup = !!ev.correct && a.reviews.ok.includes(origin);   // 復習のEXPは origin ごとに1回
       if (ev.correct) { if (!a.reviews.ok.includes(origin)) a.reviews.ok.push(origin); a.reviews.pending = a.reviews.pending.filter(p => p.origin !== origin); }
     }
     const events = B.resolveAnswer(a.battle, { kind: ev.kind, correct: !!ev.correct });
+    // 1問ごとの付与（EXP・コイン・コンボ・ガチャ券・落とし物）。冒険の清算では二重に足さない
+    const gain = C.grantAnswer(save, { correct: !!ev.correct && !reviewDup, review: ev.kind !== 'basic', rid: ev.rid, job: a.hero.job, ms });
+    const ag = a.gain = a.gain || { xp: 0, coin: 0, tickets: 0, drops: [], pets: [], best: 0 };
+    ag.xp += gain.xp; ag.coin += gain.coin; ag.tickets += gain.tickets; ag.drops = ag.drops.concat(gain.drops); ag.best = Math.max(ag.best, gain.combo); if (gain.pet) ag.pets.push(gain.pet);
     if (ev.rid) { a.events[ev.rid] = 1; const k = Object.keys(a.events); if (k.length > EVENT_KEEP) delete a.events[k[0]]; }
     a.seq++;
-    return { events, origin, n: a.basic.n };
+    return { events, origin, n: a.basic.n, gain };
   }
   // 間違えた基本回答の復習を予約（最大5件／冒険）。許可されれば true
   function queueReview(save, origin, snap) {
@@ -80,30 +85,30 @@
     if (!canSettle(save)) return null;
     if (save.ledger.settled[a.id]) { save.active = null; return save.lastResult; }
     const N = a.basic.n, Cc = a.basic.c, R = a.reviews.ok.length, slot = a.slot;
-    const { xpBase, coinBase } = C.rewardOf({ N, C: Cc, R });
-    const xp = xpBase * slot.xpMult, coinAns = coinBase * slot.coinMult;
-    const advBefore = C.heroLevel(save.advXp), jobBefore = C.jobLevel(a.hero.job, save.jobXp[a.hero.job]);
-    if (!advBefore.capped) save.advXp += xp;
-    if (!jobBefore.capped) save.jobXp[a.hero.job] += xp;
+    // EXP・コイン（学習ぶん）は1問ごとに付与済み。ここは「まとめ」の表示と、討伐・ボスのコイン、宝箱だけ
+    const ag = a.gain || { xp: 0, coin: 0, tickets: 0, drops: [], pets: [], best: 0 }, lv0 = a.lv0 || { adv: C.heroLevel(save.advXp).lv, job: C.jobLevel(a.hero.job, save.jobXp[a.hero.job]).lv };
+    const xpBase = ag.xp, xp = ag.xp, coinAns = ag.coin, cs = C.coinScale(C.heroLevel(save.advXp).lv);
+    const advBefore = { lv: lv0.adv }, jobBefore = { lv: lv0.job };
     const advAfter = C.heroLevel(save.advXp), jobAfter = C.jobLevel(a.hero.job, save.jobXp[a.hero.job]);
     const b = a.battle, outcome = B.outcome(b), ed = D.ENEMIES[a.enemyId], region = D.REGIONS.find(r => r.id === ed.region) || null;
     const q = a.route.quest ? W.QUESTS[a.route.quest] : null, qs = q ? M.questState(save, q.id) : null, bgId = a.route.bg || (region && region.id);
-    let coin = coinAns, coinKill = 0, coinWelcome = 0; const drops = [];
-    if (!save.welcomeDone) { save.welcomeDone = true; coinWelcome = C.WELCOME_COIN; coin += coinWelcome; }
+    let coin = 0, coinKill = 0, coinWelcome = 0; const drops = [];
+    if (!save.welcomeDone) { save.welcomeDone = true; coinWelcome = C.WELCOME_COIN * 10; coin += coinWelcome; }
     let clearRep = null;
     if (outcome === 'victory') {
       if (q && q.kind !== 'rematch') {
-        coinKill = ed.boss ? q.coinFirst : 15; coin += coinKill;
+        coinKill = Math.round((ed.boss ? q.coinFirst : 15) * cs); coin += coinKill;
         if (ed.boss) { C.addMat(save, q.mat.id, 1); drops.push({ mat: q.mat.id, name: q.mat.name, n: 1 }); }
-        else if (a.hero.job === 'thief' && a.hero.jobLv >= 3 && C.rngFrom(a.id + ':treasure')() < 0.2) { const r = C.maxRank(save); C.addMat(save, C.oreId(r), 1); drops.push({ mat: C.oreId(r), name: C.oreName(r), n: 1, thief: true }); }
+        else if (a.hero.job === 'thief' && a.hero.jobLv >= 3 && C.rngFrom(a.id + ':treasure')() < 0.2) { const r = C.maxRank(save); C.addMat(save, C.oreId(r), 10); drops.push({ mat: C.oreId(r), name: C.oreName(r), n: 10, thief: true }); }
       } else {
         const first = ed.boss && !q && !save.progress.bossKills[ed.id];
-        coinKill = ed.boss ? (first ? region.coin : 30) : 15; coin += coinKill;
+        coinKill = Math.round((ed.boss ? (first ? region.coin : 30) : 15) * cs); coin += coinKill;
         if (ed.boss) { C.addMat(save, 'bm_' + region.id, 1); drops.push({ mat: 'bm_' + region.id, name: region.mat, n: 1 }); save.progress.bossKills[ed.id] = (save.progress.bossKills[ed.id] || 0) + 1; }
-        else if (a.hero.job === 'thief' && a.hero.jobLv >= 3 && C.rngFrom(a.id + ':treasure')() < 0.2) { const r = C.maxRank(save); C.addMat(save, C.oreId(r), 1); drops.push({ mat: C.oreId(r), name: C.oreName(r), n: 1, thief: true }); }
+        else if (a.hero.job === 'thief' && a.hero.jobLv >= 3 && C.rngFrom(a.id + ':treasure')() < 0.2) { const r = C.maxRank(save); C.addMat(save, C.oreId(r), 10); drops.push({ mat: C.oreId(r), name: C.oreName(r), n: 10, thief: true }); }
+        if (first && C.rngFrom(a.id + ':pet')() < 0.55) { const pid = C.discoverPet(save, 'boss'); if (pid) ag.pets.push(pid); }
       }
     }
-    save.coins += coin;
+    save.coins += coin;   // 学習ぶんは1問ごとに加算済み
     // 同行ペットの探索能力。勝利のたびに建築素材が少しずつ増える。
     if(outcome === 'victory' && save.life && ed.boss){
       save.life.bossShards=save.life.bossShards||{};
@@ -140,12 +145,12 @@
     if (slot.chest) { chestId = a.id + ':chest'; C.addSealedChest(save, chestId, C.rollChest(save, chestId), { slotKey: slot.key, slotNo: slot.no, got: slot.key }); }
     const result = {
       id: a.id, outcome, enemy: { id: ed.id, name: ed.name, boss: ed.boss, hpLeft: b.enemy.hp, hpMax: b.enemy.maxHp }, region: q && q.kind !== 'rematch' ? q.name : region.name, bg: bgId, quest: q ? { id: q.id, kind: q.kind, name: q.name } : null, clear: clearRep, mainClear, route: a.route,
-      N, C: Cc, R, xpBase, xpMult: slot.xpMult, xp, slot: { no: slot.no, key: slot.key }, coinAnswers: coinAns, coinKill, coinWelcome, coin,
+      N, C: Cc, R, xpBase, xpMult: 1, xp, slot: { no: slot.no, key: slot.key }, coinAnswers: coinAns, coinKill, coinWelcome, coin: coin + coinAns, answerCoin: coinAns, tickets: ag.tickets, bestCombo: ag.best, answerDrops: ag.drops, pets: ag.pets,
       adv: { lvFrom: advBefore.lv, lvTo: advAfter.lv }, job: { id: a.hero.job, lvFrom: jobBefore.lv, lvTo: jobAfter.lv, next: C.nextSkill(a.hero.job, save.jobXp[a.hero.job]) },
       newSkills: D.SKILLS_OF[a.hero.job].filter(s => s.lv > jobBefore.lv && s.lv <= jobAfter.lv).map(s => s.id),
       drops, chestId, hero: { hp: b.hero.hp, maxHp: b.hero.maxHp }, coinsAfter: save.coins, firstClear: outcome === 'victory' && ed.boss && (clearRep ? true : !q && save.progress.bossKills[ed.id] === 1)
     };
-    save.ledger.settled[a.id] = { xp, coin }; const ks = Object.keys(save.ledger.settled); while (ks.length > 30) delete save.ledger.settled[ks.shift()];
+    save.ledger.settled[a.id] = { xp, coin: coin + coinAns }; const ks = Object.keys(save.ledger.settled); while (ks.length > 30) delete save.ledger.settled[ks.shift()];
     save.lastResult = result; save.firstDone = true; save.stats.adventures = (save.stats.adventures || 0) + 1; save.active = null;
     return result;
   }

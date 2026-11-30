@@ -55,7 +55,8 @@
     if (!route) return false;
     if (route.quest) { const q = W.QUESTS[route.quest]; if (!q) return false; return route.step === 0 || (route.boss && route.seg === 1) || (!route.boss && route.seg === 1 && route.step > 0); }
     if (route.boss) return route.seg === 1;
-    return route.step % 3 === 0;
+    const r = D.REGIONS[route.region], nn = D.NORMAL_OF[route.region], pl = r.points.length;   // 新しい地点に入った最初の区間（地域の最初を含む）
+    return route.step === 0 || Math.floor(route.step * pl / nn) !== Math.floor((route.step - 1) * pl / nn);
   }
   // route：ROUTE または クエストの区間。出来事のある区間だけ 1〜3画面。無ければ []
   function pagesFor(route) {
@@ -72,7 +73,7 @@
     }
     const reg = D.REGIONS[route.region], d = R[reg.id], out = [];
     if (route.boss) { d.boss.forEach(x => out.push(pg(x))); out.push(enemyLine(e)); return out.slice(0, 3); }
-    const pi = Math.floor(route.step / 3);
+    const pi = Math.floor(route.step * reg.points.length / D.NORMAL_OF[route.region]);
     if (route.step === 0) {   // 地域の最初：前の地域の締めくくり＋あいさつ（最大3画面）
       const prev = route.region > 0 ? R[D.REGIONS[route.region - 1].id].win : '';
       if (prev) out.push({ who: NA, text: prev }); d.intro.forEach(x => out.push(pg(x))); return out.slice(-3);

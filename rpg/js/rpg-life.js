@@ -41,7 +41,7 @@
     const l = save.life;
     l.pets = l.pets || {};
     l.total = Number(l.total || 0);
-    l.party = Array.isArray(l.party) ? l.party : ['dragon'];
+    l.party = Array.isArray(l.party) ? l.party : [];
     l.materials = l.materials || {wood:5,stone:3,iron:0,crystal:0};
     l.food=Number(l.food||0); l.fedDays=l.fedDays||{};
     l.foodPoints=Math.max(0,Math.floor(Number(l.foodPoints)||0));
@@ -53,11 +53,8 @@
     l.shards = Number(l.shards || 0);
     l.explored = l.explored || {};
     l.play = l.play || {day:nowDay(),used:0,done:false};
-    for (const p of PETS) {
-      if (l.total >= p.at && !l.pets[p.id]) l.pets[p.id] = {xp:p.id==='dragon'?10:0};
-    }
+    // ペットは累計問題数では増えない。たまごとの出会い（最初のたまご・地域クリア・ボス・ガチャ）でだけ増える（rpg-core.js discoverPet）
     l.party = l.party.filter((x,i,a)=>l.pets[x] && a.indexOf(x)===i).slice(0,3);
-    if (!l.party.length) l.party=['dragon'];
     return l;
   }
   function stage(xp) {return xp>=180?'進化':xp>=90?'成長':xp>=10?'赤ちゃん':'たまご';}
@@ -72,7 +69,6 @@
       for(const id of l.party)if(l.pets[id])l.pets[id].xp+=delta;
       l.total=total;changed=true;
     }
-    for(const p of PETS)if(l.total>=p.at&&!l.pets[p.id]){l.pets[p.id]={xp:p.id==='dragon'?10:0};changed=true;}
     const d=String(day||nowDay()),n=Number(daily||0);
     const claimed=l.claimedDays[d]||[];
     for(let target=10;target<=n;target+=10){
@@ -145,9 +141,8 @@
     return {ok:true,msg:'冒険の仲間を変更しました'};
   }
   // 既存の建築素材をポイントで買えるショップ。ポイントは正解1問につき1。
-  const POINT_SHOP_ITEMS = [
-    {id:'food',name:'ペットのエサ',emoji:'🍎',qty:1,price:10}
-  ];  function buyPointShopItem(save,id) {
+  const POINT_SHOP_ITEMS = [];   // ポイント廃止（エサは宝箱・落とし物・ガチャから）
+  function buyPointShopItem(save,id) {
     const l=ensure(save),item=POINT_SHOP_ITEMS.find(x=>x.id===id);
     if(!l||!item)return {ok:false,msg:'商品が見つからないよ'};
     if(l.foodPoints<item.price)return {ok:false,msg:item.name+'には'+item.price+'ポイント必要だよ'};
@@ -159,6 +154,7 @@
   const FOOD_POINT_PRICE = 10;
   // 1問正解で1ポイント。不正解・スキップ・同じ解答IDの再処理は加算しない。
   function earnFoodPoint(save, receiptId) {
+    return false;   // ポイントは廃止（ガチャ券に一本化）。たまっていた分は移行時に 5pt=券1枚 に交換済み
     const l=ensure(save),id=String(receiptId||'');
     if(!l||!id||l.foodPointReceipts.includes(id))return false;
     l.foodPointReceipts.push(id);

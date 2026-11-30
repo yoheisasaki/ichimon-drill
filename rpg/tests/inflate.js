@@ -1,0 +1,79 @@
+'use strict';
+// node rpg/tests/inflate.js — 報酬インフレ（1問ごとの付与・ガチャ・宝箱・既存セーブの移行）のDOM不要テスト
+const fs = require('fs'), path = require('path');
+const D = require('../js/rpg-data.js'), W = require('../js/rpg-world.js'), C = require('../js/rpg-core.js'), B = require('../js/rpg-battle.js'), M = require('../js/rpg-meta.js'), A = require('../js/rpg-adventure.js');
+const LF = require('../js/rpg-life.js').RPGLife;
+let pass = 0, fail = 0; const failures = [];
+function t(name, fn) { try { fn(); pass++; } catch (e) { fail++; failures.push(name + ' → ' + e.message); } }
+function eq(a, b, m) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((m || '') + ' 期待 ' + JSON.stringify(b) + ' 実際 ' + JSON.stringify(a)); }
+function ok(c, m) { if (!c) throw new Error(m || 'ok でない'); }
+const DIR = path.join(__dirname, 'saves'), NAMES = ['day01', 'day14', 'ch1end', 'ch2end', 'maingoal', 'postgame'];
+const load = n => JSON.parse(fs.readFileSync(path.join(DIR, n + '.json'), 'utf8'));
+// 旧（インフレ前）の値
+const OLD_WATK = [8, 14, 22, 32, 44, 58], OLD_ADEF = [6, 10, 15, 21, 28, 36];
+const oldStats = (L, job, w, a) => { const m = D.JOBS[job].mod; return { hp: Math.floor((50 + 5 * (L - 1)) * m[0]), atk: Math.floor((10 + 2 * (L - 1)) * m[1]) + w, def: Math.floor((4 + Math.floor((L - 1) / 2)) * m[2]) + a }; };
+
+NAMES.forEach(n => t('旧セーブ ' + n + '：起動（ensure）で移行、レベル・装備・進み具合・戦闘の数字が下がらない', () => {
+  const o = load(n), before = JSON.parse(JSON.stringify(o)), oldHero = C.levelOf(C.OLD_NEED.hero, before.advXp, C.OLD_CAP.hero);
+  const oldJob = {}; D.JOB_IDS.forEach(j => { oldJob[j] = C.levelOf(C.OLD_NEED[D.JOBS[j].tier], before.jobXp[j] || 0, C.OLD_CAP.job).lv; });
+  ok(!o.inflate); eq(o.v === 1 || o.v === 2, true);
+  const s = M.ensure(C.migrateSave(o));
+  eq(C.validateSave(s), [], '移行後も検証を通る'); eq(s.v, 2); ok(s.inflate === 1);
+  const hero = C.heroLevel(s.advXp); ok(hero.lv >= oldHero.lv, 'Lv ' + hero.lv + '<' + oldHero.lv);
+  D.JOB_IDS.forEach(j => ok(C.jobLevel(j, s.jobXp[j]).lv >= oldJob[j], j + ' ' + C.jobLevel(j, s.jobXp[j]).lv + '<' + oldJob[j]));
+  ok(s.coins >= before.coins, 'コイン'); Object.keys(before.inv.items).forEach(id => ok(s.inv.items[id], '装備 ' + id + ' が残る'));
+  eq(s.equip, before.equip, '装備はそのまま'); eq(s.progress.clearedRegions, before.progress.clearedRegions, '地域クリアは保つ');
+  // 進み具合：地域と地域内の割合を保つ（昔の step 0 は今も step 0、昔の完了は今も完了）
+  if (before.progress.step === 0) eq(s.progress.step, 0); if (before.progress.step >= 300) eq(s.progress.step, D.ROUTE.length);
+  if (before.progress.step > 0 && before.progress.step < 300) { const ri = D.ROUTE[s.progress.step].region, oldStart = D.REGIONS.slice(0, ri).reduce((a, r) => a + r.points.length * 3 + (r.ch === 1 ? 3 : 4), 0); ok(before.progress.step >= oldStart, '同じ地域'); ok(before.progress.step < oldStart + D.REGIONS[ri].points.length * 3 + (D.REGIONS[ri].ch === 1 ? 3 : 4), '同じ地域'); }
+  // 戦闘の数字（主人公のHP・攻撃・防御）は昔より大きい
+  const jl = C.jobLevels(s), eqp = Object.assign({}, s.equip, { enh: {}, stk: {} }), ns = B.heroStats(hero.lv, s.job, jl[s.job], eqp);
+  const wi = D.ITEMS[s.equip.weapon], ai = s.equip.armor && D.ITEMS[s.equip.armor], os = oldStats(oldHero.lv, s.job, wi ? OLD_WATK[Math.max(0, (wi.rank || 1) - 1)] : 3, ai ? OLD_ADEF[ai.rank - 1] : 0);
+  ok(ns.maxHp >= os.hp && ns.atk >= os.atk && ns.def >= os.def, JSON.stringify({ ns, os }));
+  ok(s.gacha.tickets >= 3, '「今までのぶん」の券'); eq(s.active, null); ['progress', 'inv', 'jobXp', 'daily', 'chest'].forEach(k => ok(s[k] && typeof s[k] === 'object', k));
+  const again = JSON.stringify(M.ensure(JSON.parse(JSON.stringify(s)))), now = JSON.stringify(s); eq(again, now, '2回目の ensure は何も変えない（二重付与なし）');
+  // そのまま冒険を1回遊べる
+  const ms = Date.UTC(2026, 10, 30, 1); A.begin(s, ms); for (let i = 0; i < 10; i++) A.recordAnswer(s, { rid: 'm' + i, kind: 'basic', correct: i % 3 !== 0, qid: 'q' }, ms); const r = A.settle(s, ms); ok(r && r.xp > 0 && r.coin > 0, '移行後の冒険が回る');
+}));
+t('旧セーブ：ためた点数は 5pt=券1枚 に交換（余りは残す）。旧鉱石は「強化の石」1種に10倍でまとまる', () => {
+  const o = load('ch1end'); o.life = { foodPoints: 23, food: 2 }; const s = M.ensure(C.migrateSave(o));
+  eq(s.gacha.migrated.pts, 4); eq(s.life.foodPoints, 3); eq(s.inv.mats.ore_1, (106 + 102 + 4) * 10); ok(!s.inv.mats.ore_2 && !s.inv.mats.ore_3);
+});
+t('母のクラウド同期：save.v は2のまま、必須キー（progress/inv/jobXp/daily/chest）があり、移行後のセーブも rpg-cloud の検証（validateSave+migrateSave）を通る', () => {
+  const s = M.ensure(C.newSave(0)); eq(s.v, 2); eq(C.SAVE_VERSION, 2); ['progress', 'inv', 'jobXp', 'daily', 'chest'].forEach(k => ok(s[k] && typeof s[k] === 'object', k));
+  const viaCloud = x => C.validateSave(C.migrateSave(JSON.parse(JSON.stringify(x)))); eq(viaCloud(s), []);
+  NAMES.forEach(n => { const m = M.ensure(C.migrateSave(load(n))); eq(m.v, 2); eq(viaCloud(m), [], n); eq(M.ensure(JSON.parse(JSON.stringify(m))).inflate, 1); });
+  const fromOld = M.ensure(JSON.parse(JSON.stringify(Object.assign(load('day14'), { v: 2 })))); eq(fromOld.v, 2);
+});
+t('新規セーブ：音は初期オン。ガチャ・かさね・券の欄がある', () => { const s = M.ensure(C.newSave(0)); eq(s.settings.sound, true); eq(s.gacha.tickets, 0); eq(s.inv.stack, {}); eq(s.inflate, 1); });
+t('あと◯問：次のレベル・次のガチャ券・次の宝箱・次のボスを返す。0問のときは1以上', () => {
+  const s = M.ensure(C.newSave(0)), u = C.untilNext(s); ok(u.level >= 1 && u.ticket >= 1 && u.ticket <= 5 && u.chest === 10 && u.boss > 0 && u.bossEnd >= u.boss, JSON.stringify(u)); ok(u.nearest);
+  for (let i = 0; i < 4; i++) C.grantAnswer(s, { correct: true, rid: 'u' + i, ms: 1 }); eq(C.untilNext(s).ticket, 1);
+  A.begin(s, 1); A.recordAnswer(s, { rid: 'z1', kind: 'basic', correct: true }, 1); eq(C.untilNext(s).chest, 9);
+});
+t('レベルが上がる問数は最後まで10〜16問ほど（正答率70%・90%で、序盤・中盤・終盤）', () => {
+  [0.7, 0.9].forEach(acc => {
+    const s = M.ensure(C.newSave(0)), rng = C.rngFrom('lv' + acc), lvQ = [1]; let q = 0; s.firstDone = true;
+    while (q < 1200) { const ok_ = rng() < acc; q++; const g = C.grantAnswer(s, { correct: ok_, rid: 'l' + q, ms: Date.UTC(2026, 10, 18 + Math.floor(q / 20)) }); for (let k = g.adv.from; k < g.adv.to; k++) lvQ.push(q); }
+    const ivl = (a, b) => { const n = lvQ.filter(x => x > a && x <= b).length; return n ? (b - a) / n : 999; };
+    [[0, 150], [300, 600], [900, 1200]].forEach(([a, b]) => { const v = ivl(a, b); ok(v >= 7 && v <= 17, acc + ' ' + a + '-' + b + ' → ' + v.toFixed(1) + '問'); });
+  });
+});
+t('ペット：累計60問ごとの自動解放はない。最初のたまごのあと、ボス初撃破・ガチャ（SR以上）で出会う。未発見は図鑑に影（所持なし）', () => {
+  const s = M.ensure(C.newSave(0)); const l = LF.ensure(s); eq(Object.keys(l.pets), []); eq(l.party, []); LF.sync(s, 500, '2026-11-30', 0); eq(Object.keys(s.life.pets), [], '累計500問でも増えない');
+  C.discoverPet(s, 'first'); eq(Object.keys(s.life.pets), ['dragon']); eq(s.life.party, ['dragon']); C.discoverPet(s, 'boss'); eq(Object.keys(s.life.pets), ['dragon', 'wolf']);
+  const t2 = M.ensure(C.newSave(0)); t2.gacha.tickets = 400; let found = 0; C.gachaPull(t2, 'all'); found = Object.keys(t2.life && t2.life.pets || {}).length; ok(found >= 1, 'ガチャでたまに出会う ' + found);
+  LF.ensure(s); eq(LF.earnFoodPoint(s, 'r1'), false, 'ポイントは廃止');
+});
+t('宝箱を開けると全部が「新品 or かさね」。強い物を持つほど鉱石だけ・低ランクだけは出ない。自動装備は新しい最強だけ', () => {
+  const s = M.ensure(C.newSave(0)); s.progress.clearedRegions = ['meadow', 'waterland', 'sandsea']; eq(C.maxRank(s), 2);
+  for (let i = 0; i < 40; i++) { const id = 'c' + i; C.addSealedChest(s, id, C.rollChest(s, id), {}); const r = C.openChest(s, id).result; ok(r.got.length >= 2); r.got.forEach(g => { ok(D.ITEMS[g.item].rank >= 1 && (g.newBest || g.dup || !g.usable || g.delta === 0)); }); }
+  ['weapon', 'armor', 'acc'].forEach(sl => { const b = C.bestPw(s, sl, 'warrior'); ok(b >= D.ITEMS[sl === 'weapon' ? 'w_sword_1' : sl === 'armor' ? 'a_heavy_1' : 'x_charm_1'].pw, sl); const eqid = s.equip[sl]; if (eqid) ok(C.effPw(s, eqid) >= b * 0.999 || !D.ITEMS[eqid].pw, sl + ' 最強を装備'); });
+});
+t('1日目と1週目：20問の1日で、券・ガチャ・宝箱・落とし物がたくさん出る（正答率70%）', () => {
+  const s = M.ensure(C.newSave(0)), rng = C.rngFrom('d1'); let tk = 0, dr = 0, ch = 0; s.firstDone = true;
+  for (let k = 0; k < 2; k++) { const ms = Date.UTC(2026, 10, 18, 1 + k); A.begin(s, ms); for (let i = 0; i < 10; i++) { const r = A.recordAnswer(s, { rid: 'd' + k + i, kind: 'basic', correct: rng() < 0.7, qid: 'q' }, ms); tk += r.gain.tickets; dr += r.gain.drops.length; } const res = A.settle(s, ms); if (res.chestId) ch++; }
+  ok(tk >= 5 && tk <= 10, '券 ' + tk); ok(dr >= 4, '落とし物 ' + dr); eq(ch, 2); const gp = C.gachaPull(s, 'all'); ok(gp.results.length >= 5 && gp.results.length <= 10, 'ガチャ ' + gp.results.length);
+});
+console.log(JSON.stringify({ pass, fail, failures }, null, 1));
+process.exit(fail ? 1 : 0);

@@ -504,3 +504,12 @@ html:has(.rw3),body:has(.rw3){overflow:hidden}
 /* 子ども用更新ボタン：RPG共通のbutton指定に負けず、文字を明瞭に表示する */
 .rs-topbar button.kid-refresh-btn{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:70px;min-height:40px;padding:5px 9px!important;border:2px solid #ffe27a!important;border-radius:12px!important;background:#ffe27a!important;color:#18264b!important;font-family:inherit;font-size:14px!important;font-weight:900!important;line-height:1.1!important;opacity:1!important;box-shadow:0 2px 0 #a88231!important}
 .rs-topbar button.kid-refresh-btn:disabled{opacity:.7!important}
+
+/* ガチャ（仮の簡易版） */
+.gc-top{display:flex;flex-direction:column;gap:4px;text-align:center}.gc-top b{font-size:20px}
+.gc-res .gc-card{display:flex;align-items:center;gap:8px;padding:8px;margin:6px 0;border:2px solid #d9c37a;border-radius:10px;background:#fffdf5}
+.gc-card[data-tier="UR"]{border-color:#ff7a7a;background:linear-gradient(90deg,#fff3f3,#fffbe0,#f0fff4,#eef6ff,#f6f0ff)}.gc-card[data-tier="SSR"]{border-color:#ffb300}.gc-card[data-tier="SR"]{border-color:#b062ff}.gc-card[data-tier="R"]{border-color:#4aa3ff}
+.gc-tier{flex:none;min-width:38px;text-align:center;padding:2px 6px;border-radius:6px;color:#fff;font-weight:900;font-size:13px}
+.gc-nm{display:flex;flex-direction:column;min-width:0}.gc-nm small{color:#4a5a6a}
+.gc-new{font-style:normal;margin-left:6px;padding:1px 6px;border-radius:6px;background:#ff5a3c;color:#fff;font-weight:900;font-size:12px}.gc-new.dup{background:#2a9d5c}
+.gc-nm,.gc-nm b{color:#17243a}.gc-nm small{color:#4a5a6a}.gc-new{align-self:flex-start}.gc-top small{color:#c9d3ea}

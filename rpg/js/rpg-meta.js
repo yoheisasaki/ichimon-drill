@@ -5,18 +5,20 @@
   const m = factory(isN ? require('./rpg-data.js') : root.RPGData, isN ? require('./rpg-core.js') : root.RPGCore, isN ? require('./rpg-battle.js') : root.RPGBattle, isN ? require('./rpg-world.js') : root.RPGWorld);
   if (isN) module.exports = m; else root.RPGMeta = m;
 })(typeof self !== 'undefined' ? self : this, function (D, C, B, W) {
-  const SELL_RATE = 0.25, ENH_COST_RATE = [0.10, 0.12, 0.15, 0.18, 0.21, 0.24, 0.27, 0.30], ENH_ORE = [1, 1, 2, 2, 3, 3, 4, 4];
+  const SELL_RATE = 0.25, ENH_COST_RATE = [0.10, 0.12, 0.15, 0.18, 0.21, 0.24, 0.27, 0.30], ENH_ORE = [10, 10, 20, 20, 30, 30, 40, 40];   // 強化の石（10倍の物差し）
   const NAME_MAX = 8;
 
   // 古い保存データに足りない欄を補う（v1 のまま追加。既存の値は変えない）
   function ensure(s) {
     s.inv = s.inv || { items: {}, mats: {}, enhance: {} };
-    s.inv.enhance = s.inv.enhance || {}; s.inv.fresh = s.inv.fresh || {}; s.inv.mats = s.inv.mats || {};
+    s.inv.enhance = s.inv.enhance || {}; s.inv.fresh = s.inv.fresh || {}; s.inv.mats = s.inv.mats || {}; s.inv.stack = s.inv.stack || {};
+    if (s.progress && s.jobXp && s.stats) C.migrateInflate(s);   // 旧セーブ → インフレ後の物差し（一度だけ）
+    C.ensureGacha(s);
     s.codex = s.codex || { enemies: {}, items: {} }; s.codex.enemies = s.codex.enemies || {}; s.codex.items = s.codex.items || {};
     Object.keys(s.inv.items).forEach(id => { s.codex.items[id] = 1; });
     s.goal = s.goal || null; s.trials = s.trials || {}; s.seen = s.seen || {};
     C.migrateSave(s); s.look = { outfit: (s.look && s.look.outfit) || null };
-    s.settings = s.settings || { sound: false, vibrate: false };
+    s.settings = s.settings || { sound: true, vibrate: false };
     s.quests = s.quests || {}; s.progress.quest = s.progress.quest || null;
     s.rewards = s.rewards || { titles: [], costumes: [], relics: [], lamp: false }; s.rewards.titles = s.rewards.titles || []; s.rewards.costumes = s.rewards.costumes || []; s.rewards.relics = s.rewards.relics || []; s.title = s.title || null;
     s.ending = s.ending || { seen: false }; s.chestView = s.chestView || {};
@@ -89,9 +91,9 @@
   function recommendEquip(save) { const o = {}; ['weapon', 'armor', 'acc'].forEach(s => { o[s] = C.bestOwned(save, s, save.job) || null; }); return o; }
   // 装備を比べた戦闘能力（表示用）。eq: {weapon,armor,acc}
   function statsWith(save, eq) {
-    const enh = {}; ['weapon', 'armor', 'acc'].forEach(s => { enh[s] = eq[s] ? enhLv(save, eq[s]) : 0; });
+    const enh = {}, stk = {}; ['weapon', 'armor', 'acc'].forEach(s => { enh[s] = eq[s] ? enhLv(save, eq[s]) : 0; stk[s] = eq[s] ? C.stackOf(save, eq[s]) : 0; });
     const jobs = C.jobLevels(save);
-    return B.heroStats(C.heroLevel(save.advXp).lv, save.job, jobs[save.job], Object.assign({}, eq, { enh }));
+    return B.heroStats(C.heroLevel(save.advXp).lv, save.job, jobs[save.job], Object.assign({}, eq, { enh, stk }));
   }
 
   // ---------- 店（買う・うる・かえす） ----------
@@ -109,7 +111,7 @@
   }
   function sell(save, id) {
     const e = canSell(save, id); if (e) return { ok: false, err: e };
-    const g = sellPrice(id); delete save.inv.items[id]; delete save.inv.fresh[id]; delete save.inv.enhance[id]; save.coins += g;
+    const g = sellPrice(id); delete save.inv.items[id]; delete save.inv.fresh[id]; delete save.inv.enhance[id]; delete save.inv.stack[id]; save.coins += g;
     return { ok: true, coin: g };
   }
   // 返品：買ってから、冒険に装備していない・強化していないものだけ。買った値段と同額
@@ -256,7 +258,7 @@
     const step = save.progress.step;
     return D.REGIONS.map((r, i) => {
       const st0 = D.REGION_START[i], total = D.STEPS_OF[i], cleared = save.progress.clearedRegions.includes(r.id), cur = step < D.ROUTE.length && step >= st0 && step < st0 + total;
-      const inRegion = cur ? step - st0 : cleared ? total : 0, nNormal = r.points.length * 3;
+      const inRegion = cur ? step - st0 : cleared ? total : 0, nNormal = D.NORMAL_OF[i];
       return { id: r.id, name: r.name, ruby: r.ruby, ch: r.ch, points: r.points, story: r.story || '', cleared, current: cur, locked: !cleared && !cur && step < st0, inRegion, total, nNormal, atBoss: cur && inRegion >= nNormal, boss: r.boss.name };
     });
   }
@@ -307,7 +309,7 @@
   const costumeOf = (save, job) => { ensure(save); const o = save.look.outfit, j = job || save.job; return o === 'master' && masterOwned(save, j) ? 'master' : o === 'alt1' && altOwned(save, j) ? 'alt1' : null; };
   // 武器の絵に使うアイテムID。はじまりの武器・アイコンの無い物は、職業の最初の武器系統のランクIで描く
   const startArtOf = job => { const c = D.JOBS[job].weapons[0]; return c === 'sword' ? 'w_start' : 'w_start_' + c; };   // はじまりの武器の絵：その職の最初の武器種別の素朴な木製（剣=w_start・杖/短剣/弓=w_start_<種別>）。強さ・IDは w_start のまま
-  const artWeapon = (job, id) => { const it = id && D.ITEMS[id]; if (it && it.slot === 'weapon' && it.cat !== 'any') return id; if (id === 'w_start') return startArtOf(job); return 'w_' + D.JOBS[job].weapons[0] + '_1'; };
+  const artWeapon = (job, id) => { const it = id && D.ITEMS[id]; if (it && it.slot === 'weapon' && it.cat !== 'any') return it.art || id; if (id === 'w_start') return startArtOf(job); return 'w_' + D.JOBS[job].weapons[0] + '_1'; };
   const costumeColor = save => { ensure(save); const o = save.look.outfit; if (!o) return null; for (const q of Object.values(W.QUESTS)) if (q.costume && q.costume.id === o && save.rewards.costumes.includes(o)) return q.costume.color; return null; };
   const allCostumes = () => Object.values(W.QUESTS).filter(q => q.costume).map(q => ({ id: q.costume.id, name: q.costume.name, color: q.costume.color, from: q.name }));
   function setOutfit(save, id) { ensure(save); if (id === 'alt1') { if (!altOwned(save, save.job)) return false; save.look.outfit = 'alt1'; return true; } if (id === 'master') { if (!masterOwned(save, save.job)) return false; save.look.outfit = 'master'; return true; } if (id && !save.rewards.costumes.includes(id)) return false; save.look.outfit = id || null; return true; }
@@ -324,7 +326,7 @@
     if (!save.progress.clearedRegions.includes('rootwood')) o.reErr = '再鍛造は地底樹海をクリアすると開く';
     else if (o.rank >= maxR) o.reErr = o.rank >= 6 ? 'これ以上上げられない' : '今開いている一番上のランク';
     else {
-      const pr = r => D.ITEMS[W.uniqId(key, r)].price; o.reCoin = Math.round(0.5 * (pr(maxR) - pr(o.rank))); o.reOre = 3 * (maxR - o.rank); o.reOreId = C.oreId(maxR); o.reHave = save.inv.mats[o.reOreId] || 0;
+      const pr = r => D.ITEMS[W.uniqId(key, r)].price; o.reCoin = Math.round(0.5 * (pr(maxR) - pr(o.rank))); o.reOre = 30 * (maxR - o.rank); o.reOreId = C.oreId(maxR); o.reHave = save.inv.mats[o.reOreId] || 0;
       if (save.active) o.reErr = '冒険の途中はできない'; else if (save.coins < o.reCoin) o.reErr = 'コインが足りない'; else if (o.reHave < o.reOre) o.reErr = '鉱石が足りない';
     }
     return o;

@@ -56,3 +56,8 @@ body:has(.rw){background:#0b1329}
 .rw-scene.rw-shake{animation:rwShake .24s linear 1}
 @keyframes rwShake{0%{transform:translate(0,0)}20%{transform:translate(-3px,1px)}40%{transform:translate(3px,-1px)}60%{transform:translate(-2px,0)}80%{transform:translate(2px,1px)}100%{transform:translate(0,0)}}
 @media (prefers-reduced-motion:reduce){.rw-scene.rw-shake{animation:none}}
+
+/* 1問ごとの「+EXP +コイン」（最小表示。演出は別の段階） */
+.rpg-gain{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:2147483000;max-width:92vw;padding:8px 14px;border-radius:14px;background:rgba(20,30,60,.92);color:#ffe9a0;font-weight:900;font-size:16px;line-height:1.4;text-align:center;pointer-events:none;animation:rpgGainUp 1.05s ease-out forwards}
+@keyframes rpgGainUp{0%{opacity:0;transform:translate(-50%,10px)}15%{opacity:1;transform:translate(-50%,0)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
+@media (prefers-reduced-motion:reduce){.rpg-gain{animation:none;opacity:1}}
