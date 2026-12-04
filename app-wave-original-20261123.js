@@ -73,10 +73,25 @@ function finalSocialPriority(candidates, n) {
   const byId = new Map(candidates.map(q => [q.id,q]));
   return FINAL_SOCIAL_IDS.map(id => byId.get(id)).filter(q => q && !String(st(q.id).t || '').startsWith(today)).slice(0,n);
 }
+// 12/4 新潟・富山の直し。既存IDなので解答記録はそのまま。
+const NIIGATA_TOYAMA_REVIEW_FIRST_IDS = ["sha-20261201-11-18","sha-20261201-11-27","sha-20261201-11-03","sha-20261201-11-04","sha-20261201-11-45","sha-20261201-11-06","sha-20261201-11-12","sha-20261201-11-70","sha-20261201-11-71","sha-20261201-11-51","sha-20261201-11-63"];
+function niigataToyamaReviewFirst(candidates, n, previousIds) {
+  const today = localDay();
+  const byId = new Map(candidates.map(q => [q.id, q]));
+  return NIIGATA_TOYAMA_REVIEW_FIRST_IDS.map(id => byId.get(id)).filter(q => {
+    if (!q || previousIds.has(q.id)) return false;
+    const last = st(q.id);
+    return !String(last.t || '').startsWith(today) || last.l === 'x';
+  }).slice(0, n);
+}
 function finalSocialRound(candidates, n, previousIds) {
-  if (filter !== '社会') return null;
+  if (filter !== '社会' && filter !== 'ちず') return null;
   const available = candidates.filter(q => !previousIds.has(q.id));
-  const first = finalSocialPriority(available,n);
+  const newest = niigataToyamaReviewFirst(available, n, previousIds);
+  const newestIds = new Set(newest.map(q => q.id));
+  const first = filter === '社会'
+    ? newest.concat(finalSocialPriority(available.filter(q => !newestIds.has(q.id)), n - newest.length))
+    : newest;
   if (!first.length) return null;
   const used = new Set(first.map(q=>q.id));
   const today = localDay();
