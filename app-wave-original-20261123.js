@@ -724,6 +724,30 @@ function quizRpgFeedbackHtml() {
     (!alive ? '<div style="font-size:13px">RPGの進行状態を確認できません。学習履歴は別に保存されています。アプリを更新して確認してください。</div>' : '') +
     '</div>';
 }
+
+// 第11回：川の問題に共通する復習地図。既存の県境・河川座標を使用する。
+function riverReview(q) {
+  return q.unit === '新潟・富山' && (['信濃川','阿賀野川','神通川','黒部川','大河津分水路'].includes(q.map && q.map.mark) || /(?:-40|-41|-50|-52|-54|-69)$/.test(q.id));
+}
+function drawRiverReview(container, md, ft, q) {
+  const pr=md.project;
+  const xy=p=>[(p[0]-pr.lon0)*pr.kx,(pr.lat1-p[1])*pr.ky];
+  const groups=[
+    {pref:'新潟県',view:[185,0,210,215],labels:{'信濃川':[260,106,3],'阿賀野川':[323,66,3],'大河津分水路':[211,81,1]}, names:['信濃川','阿賀野川','大河津分水路']},
+    {pref:'富山県',view:[118,163,102,88],labels:{'神通川':[134,217,2],'黒部川':[205,199,2]},names:['神通川','黒部川']}
+  ];
+  const target=q.map&&q.map.mark || plain(q.a);
+  const colors={'信濃川':'#1565c0','阿賀野川':'#087e83','神通川':'#1565c0','黒部川':'#087e83','大河津分水路':'#9b438e'};
+  container.innerHTML=groups.map(g=>{
+    const [x,y,w,h]=g.view, fs=w/28;
+    const land=Object.entries(md.prefs).map(([name,d])=>'<path d="'+d+'" fill="'+(name===g.pref?'#f5eccd':'#e3e9e1')+'" stroke="#84988a" stroke-width="0.9" vector-effect="non-scaling-stroke" fill-rule="evenodd"/>').join('');
+    const rivers=g.names.map(name=>{const f=ft.find(f=>f.name===name);if(!f||!f.geom.line)return '';const pts=f.geom.line.map(xy);const d='M'+pts.map(p=>p.join(',')).join('L');return '<path d="'+d+'" fill="none" stroke="#fff" stroke-width="'+(name===target?7:5)+'" vector-effect="non-scaling-stroke" stroke-linejoin="round"/><path d="'+d+'" fill="none" stroke="'+colors[name]+'" stroke-width="'+(name===target?4.5:2.8)+'" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/>';}).join('');
+    const labels=g.names.map(name=>{const f=ft.find(f=>f.name===name);if(!f)return '';const [lx,ly,idx]=g.labels[name];const [px,py]=xy(f.geom.line[idx]);const anchor=g.pref==='富山県'&&name==='黒部川'?'end':'start';return '<path d="M'+lx+','+(ly+fs*0.25)+'L'+px+','+py+'" stroke="'+colors[name]+'" stroke-width="0.9" vector-effect="non-scaling-stroke" fill="none"/><circle cx="'+px+'" cy="'+py+'" r="'+(fs*.18)+'" fill="'+colors[name]+'"/><text x="'+lx+'" y="'+ly+'" font-size="'+fs+'" text-anchor="'+anchor+'" font-weight="bold" fill="'+colors[name]+'" stroke="white" stroke-width="'+(fs*.28)+'" paint-order="stroke" stroke-linejoin="round">'+name+'</text>';}).join('');
+    const key=g.names.map(name=>'<span style="display:inline-block;margin:3px 7px;color:'+colors[name]+';font-weight:'+(name===target?'900':'600')+'">'+ruby('{'+name+'|'+(ft.find(f=>f.name===name)||{}).kana+'}')+'</span>').join('');
+    return '<section style="margin:12px 0"><strong>'+ruby(g.pref==='新潟県'?'{新潟県|にいがたけん}':'{富山県|とやまけん}')+'</strong><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+g.view.join(' ')+'" role="img" aria-label="'+g.pref+'の川の位置" style="display:block;width:100%;max-width:480px;margin:5px auto;background:#dff0fb;border-radius:12px;overflow:hidden">'+land+rivers+labels+'<text x="'+(x+5)+'" y="'+(y+fs*1.5)+'" font-size="'+fs+'" fill="#48788e">日本海</text></svg><div style="font-size:14px">'+key+'</div></section>';
+  }).join('');
+}
+
 function showAnswerFeedback(q, ok, skipped) {
   if (!S) return;
   S.explanationViewed = false;
@@ -776,6 +800,13 @@ function showAnswerFeedback(q, ok, skipped) {
         if (!mapBox.isConnected) return;
         renderMap(drawing, md, ft, {hl:q.prefExplain}, {aspect:1.7, overview:true});
       }).catch(() => {drawing.textContent='地図を読み込めませんでした。';});
+    }
+    if (riverReview(q)) {
+      const box=document.createElement('section');
+      box.style.cssText='background:#fff;color:#222;border:1px solid #b7d8e6;border-radius:12px;padding:10px;margin:12px 0;text-align:center';
+      box.innerHTML='<strong>'+ruby('{新潟|にいがた}・{富山|とやま}の川をまとめて{確認|かくにん}')+'</strong><div></div><small>地図は学習用の簡略図です。太い線は今回の答えの川。</small>';
+      detail.querySelector('.quiz-feedback-detail').insertBefore(box,detail.querySelector('#quiz-next-question'));
+      loadMaps().then(([md,ft])=>{if(box.isConnected)drawRiverReview(box.querySelector('div'),md,ft,q);}).catch(()=>{box.querySelector('div').textContent='地図を読み込めませんでした。';});
     }
     S.explanationViewed = true;
     if (window.RPG && S.rpg && RPG.ok && RPG.mount) RPG.mount();
