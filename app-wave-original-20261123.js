@@ -560,12 +560,19 @@ function winterPlantPhotoHtml(q, after) {
   const n = MAGNET_IDS.indexOf(q.id)+1;
   if(n<43||n>51||(!after&&n>48))return '';
   const indices = n<=48?[n-43]:n===49?[0,2]:n===50?[0,1,2]:[4,5];
-  return indices.map(i=>{
+  const extra = {
+    2: [['Capsella bursa-pastoris fruit1 (12082584733).jpg','ハート形の実（ぺんぺん草）']],
+    3: [['Oenothera glazioviana flower3 NT (16419092850).jpg','黄色い花（夏の姿）']],
+    5: [['Fatsia japonica 01.JPG','手のひらのような葉']]
+  };
+  return indices.flatMap(i=>{
     const [name,file]=WINTER_PLANT_PHOTOS[i];
-    const isRosette = i === 3;
+    return [[i,name,file,i===3?'冬のロゼット':'参考写真'],...((extra[i]||[]).map(([f,label])=>[i,name,f,label]))];
+  }).map(([i,name,file,label])=>{
+    const isRosette = file.startsWith('https://portal.wiktrop.org/');
     const url=isRosette?'https://portal.wiktrop.org/species/show/221':'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file);
     const src=isRosette?file:'https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(file)+'?width=580';
-    return '<figure style="margin:12px auto;max-width:440px;text-align:center"><img src="'+src+'" alt="'+(after?name:'植物の参考写真')+'" loading="eager" referrerpolicy="no-referrer" style="display:block;width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#fff" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><div style="display:none">写真を読み込めませんでした。</div>'+(after?'<figcaption>'+name+'・<a href="'+url+'" target="_blank" rel="noopener noreferrer">撮影者・出典・利用条件（'+(isRosette?'Wiktrop':'Wikimedia Commons')+'）</a></figcaption>':'')+'</figure>';
+    return '<figure style="margin:12px auto;max-width:440px;text-align:center"><img src="'+src+'" alt="'+(after?name:'植物の参考写真')+'" loading="eager" referrerpolicy="no-referrer" style="display:block;width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#fff" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><div style="display:none">写真を読み込めませんでした。</div>'+(after?'<figcaption>'+name+'：'+label+'・<a href="'+url+'" target="_blank" rel="noopener noreferrer">撮影者・出典・利用条件（'+(isRosette?'Wiktrop':'Wikimedia Commons')+'）</a></figcaption>':'')+'</figure>';
   }).join('');
 }
 
