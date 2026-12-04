@@ -555,16 +555,17 @@ function magnetDiagram(q, before) {
   return '<svg viewBox="0 0 360 '+h+'" role="img" aria-label="磁石や植物の模式図" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
 }
 
-const WINTER_PLANT_PHOTOS = [["タンポポ","Taraxacum officinale (dandelion), yellow flower heads and a seed head above a leaf rosette (SaatPilot).jpg"],["ハルジオン","Philadelphia-fleabane.jpg"],["ナズナ","Capsella bursa-pastoris sl14.jpg"],["オオマツヨイグサ","Oenothera glazioviana leaf3 NT (15986283833).jpg"],["サザンカ","サザンカ(山茶花)(Camellia sasanqua)-花 (5844564921).jpg"],["ヤツデ","Fatsia-japonica-flowers.jpg"]];
+const WINTER_PLANT_PHOTOS = [["タンポポ","Taraxacum officinale (dandelion), yellow flower heads and a seed head above a leaf rosette (SaatPilot).jpg"],["ハルジオン","Philadelphia-fleabane.jpg"],["ナズナ","Capsella bursa-pastoris sl14.jpg"],["オオマツヨイグサ","https://portal.wiktrop.org/files-api/api/get/raw/img/Oenothera%20glazioviana/oeoer_20050913_062846.jpg"],["サザンカ","サザンカ(山茶花)(Camellia sasanqua)-花 (5844564921).jpg"],["ヤツデ","Fatsia-japonica-flowers.jpg"]];
 function winterPlantPhotoHtml(q, after) {
   const n = MAGNET_IDS.indexOf(q.id)+1;
   if(n<43||n>51||(!after&&n>48))return '';
   const indices = n<=48?[n-43]:n===49?[0,2]:n===50?[0,1,2]:[4,5];
   return indices.map(i=>{
     const [name,file]=WINTER_PLANT_PHOTOS[i];
-    const url='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file);
-    const src='https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(file)+'?width=580';
-    return '<figure style="margin:12px auto;max-width:440px;text-align:center"><img src="'+src+'" alt="'+(after?name:'植物の参考写真')+'" loading="eager" referrerpolicy="no-referrer" style="display:block;width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#fff" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><div style="display:none">写真を読み込めませんでした。</div>'+(after?'<figcaption>'+name+'・<a href="'+url+'" target="_blank" rel="noopener noreferrer">撮影者・出典・利用条件（Wikimedia Commons）</a></figcaption>':'')+'</figure>';
+    const isRosette = i === 3;
+    const url=isRosette?'https://portal.wiktrop.org/species/show/221':'https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file);
+    const src=isRosette?file:'https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(file)+'?width=580';
+    return '<figure style="margin:12px auto;max-width:440px;text-align:center"><img src="'+src+'" alt="'+(after?name:'植物の参考写真')+'" loading="eager" referrerpolicy="no-referrer" style="display:block;width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#fff" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><div style="display:none">写真を読み込めませんでした。</div>'+(after?'<figcaption>'+name+'・<a href="'+url+'" target="_blank" rel="noopener noreferrer">撮影者・出典・利用条件（'+(isRosette?'Wiktrop':'Wikimedia Commons')+'）</a></figcaption>':'')+'</figure>';
   }).join('');
 }
 
