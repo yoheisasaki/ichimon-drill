@@ -561,7 +561,7 @@ function winterPlantPhotoHtml(q, after) {
   if(n<43||n>51||(!after&&n>48))return '';
   const indices = n<=48?[n-43]:n===49?[0,2]:n===50?[0,1,2]:[4,5];
   const extra = {
-    2: [['Capsella bursa-pastoris fruit1 (12082584733).jpg','ハート形の実（ぺんぺん草）']],
+    2: [['Capsella bursa-pastoris 002.JPG','茎にたくさん並ぶハート形の実（ぺんぺん草）']],
     3: [['Oenothera glazioviana flower3 NT (16419092850).jpg','黄色い花（夏の姿）']],
     5: [['Fatsia japonica 01.JPG','手のひらのような葉']]
   };
