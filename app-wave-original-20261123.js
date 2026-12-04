@@ -100,6 +100,8 @@ function finalSocialRound(candidates, n, previousIds) {
   const fill = fresh.concat(remaining.filter(q=>String(st(q.id).t||'').startsWith(today)));
   return first.concat(fill, candidates.filter(q=>previousIds.has(q.id))).slice(0,n);
 }
+const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
+MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 const SHOW_ALL = PARAMS.get('all') === '1';
 // 息子用の社会・理科の画面：まだ習っていない漢字（1〜3年の外）に、表示するときふりがなを足す（kanji-ruby.js。国語・ママ用は対象外）
 function KanjiRubyOn(q) { return !MAMA && q && (q.subject === '社会' || q.subject === '理科') && !!window.KanjiRuby; }
@@ -107,7 +109,7 @@ function qr(s, q) { return !MAMA && q && (q.subject === '社会' || q.subject ==
 ["map-0241","pref-20261124-02","pref-20261124-03","pref-20261124-04","pref-20261124-05","pref-20261124-06","pref-20261124-07","pref-20261124-08","pref-20261124-09","pref-20261124-10","pref-20261124-11","pref-20261124-12","map-0078","pref-20261124-14","pref-20261124-15","pref-20261124-16","pref-20261124-17","map-0234","sha-0208","pref-20261124-20","pref-20261124-21","pref-20261124-22","map-0240","pref-20261124-24","pref-20261124-25","pref-20261124-26","sha-0313","pref-20261124-28","pref-20261124-29","pref-20261124-30","pref-20261124-31","sha-0317","pref-20261124-33","sha-0202","pref-20261124-35","pref-20261124-36","pref-20261124-37","pref-20261124-38","pref-20261124-39","pref-20261124-40"].forEach(id => FOCUS_IDS.add(id));
 FOCUS_IDS.add('map-0233');
 function testIsEmpty() { return !DATA.questions.some(q => q.test === current.id && q.subject !== '国語・語彙'); } // 選んだテストに問題がまだ無い
-function qs() { const fb = testIsEmpty(); return DATA.questions.filter(q => (q.subject === '国語・語彙' || fb || q.test === current.id) && q.id !== 'ri-0084' && !OFF.has(q.id) ); } // off（今回は出さない）は対象から外す
+function qs() { const fb = testIsEmpty(); return DATA.questions.filter(q => (q.subject === '国語・語彙' || fb || q.test === current.id || (current.id === 'placement20270123' && q.subject === '理科')) && q.id !== 'ri-0084' && !OFF.has(q.id) ); } // off（今回は出さない）は対象から外す
 function pickPool() { const ids = new Set(CONF.pick); return pool().filter(q => ids.has(q.id)); } // 今回のテスト対策
 function st(id) { return stats[id] || { w: 0, c: 0, s: 0, l: '', t: '' }; }
 // 間違えた問題は連続3回正解した3日後にもう一度。日付は端末のローカル日付。
@@ -324,7 +326,7 @@ function pick(list, n) {
     }
   }
   take(weak, Math.floor(n * 0.2));
-  take(fresh, Math.ceil(n * 0.5), ['ri-0086','sha-0504','ri-0087','sha-0505',...SOUND_BASIC_FIRST_IDS,'ri-0088','sha-0506','ri-0089','sha-0507',...SOUND_WEAK_IDS,...SOCIAL_VIDEO_IDS]);
+  take(fresh, Math.ceil(n * 0.5), [...MAGNET_IDS.slice(0,16),'ri-0086','sha-0504','ri-0087','sha-0505',...SOUND_BASIC_FIRST_IDS,'ri-0088','sha-0506','ri-0089','sha-0507',...SOUND_WEAK_IDS,...SOCIAL_VIDEO_IDS]);
   take(old, n - selected.length);
   // 各カテゴリが不足した場合の補充。確認待ちは最後の最後に限る。
   if (selected.length < n) take(fresh, n - selected.length);
@@ -529,7 +531,46 @@ function birdCategoryHtml(q) {
     '<p class="bird-kind-note"><b>覚えるポイント</b>　漂鳥は山地と平地を移動。夏鳥は南から、冬鳥は北から日本に来る。</p>'+
     '</div>';
 }
+// 第11回：解説用のオリジナル模式図（答えは解答後に表示）
+function magnetDiagram(q, before) {
+  const n = MAGNET_IDS.indexOf(q.id)+1;
+  if (!n) return '';
+  const txt=(x,y,t,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="#26384a">'+t+'</text>';
+  const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'" stroke="#546475"/>';
+  const pole=(x,y,p,w=55,h=32)=>rect(x,y,w,h,p==='N'?'#e97770':'#83b7e5')+txt(x+w/2,y+h/2+6,p);
+  const bar=(x,y,p='N')=>pole(x,y,p)+pole(x+55,y,p==='N'?'S':'N');
+  let b='',h=145;
+  if(n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
+  else if(n<=21){if(before && (n<18||n>20))return '';const p=n===20?'S':'N',k=n===18?'S':p;b=bar(12,40,p==='N'?'S':'N')+bar(238,40,k)+txt(180,66,before?'？':p===k?'←　→':'→　←',24);if(!before)b+=txt(180,116,p===k?'同じ極：反発':'ちがう極：引き合う');}
+  else if(n<=26){if(before)return '';for(let k=0;k<2;k++){b+=rect(10+k*190,12,150,92,'#ffffff');for(let i=0;i<9;i++){const x=35+k*190+i%3*49,y=29+Math.floor(i/3)*30; b+='<g transform="translate('+x+' '+y+') rotate('+(k?0:[40,90,150,-30,180,65,-80,120,20][i])+')">'+pole(-16,-7,'N',16,14)+pole(0,-7,'S',16,14)+'</g>';}}b+=txt(85,128,'ばらばら：弱い')+txt(275,128,'そろう：強い')+txt(180,65,'⇄',20);}
+  else if(n<=28||n===42){if(before)return '';for(let i=0;i<6;i++)b+=pole(30+i*50,35,i%2?'S':'N',50,50);b+=txt(180,120,'N極とS極が交互に並ぶ');}
+  else if(n<=34){if(before)return '';b='<circle cx="180" cy="72" r="59" fill="#bce2ed" stroke="#52768b"/>'+pole(161,28,'S',38,40)+pole(161,68,'N',38,40)+txt(75,29,'北極')+txt(285,118,'南極')+txt(180,12,'北')+txt(180,142,'南');}
+  else if(n===35){if(before)return '';b=rect(45,90,270,8,'#b3bec6')+bar(110,35)+txt(180,25,'一方向にこする →')+txt(180,128,'戻すときは磁石をはなす');}
+  else if(n<=37){b=bar(125,35)+txt(135,104,'A')+txt(180,104,'B')+txt(225,104,'C');if(!before)b+=txt(180,132,'両はしが強い');}
+  else if(n===38){if(before)return '';b=rect(15,20,150,22,'#aab3ba')+pole(76,43,'N',28,35)+pole(76,78,'S',28,35)+bar(230,20)+rect(270,55,28,58,'#aab3ba')+txt(90,135,'つく')+txt(285,135,'つきにくい');}
+  else if(n<=40){if(before)return '';b=rect(75,45,210,30,'#b2b8c0');for(let i=0;i<9;i++)b+='<ellipse cx="'+(90+i*22)+'" cy="60" rx="12" ry="30" fill="none" stroke="#bd7540" stroke-width="4"/>';b+=txt(180,18,'電気の向き →')+txt(180,125,'向きを逆にすると極も逆');}
+  else if(n===41){if(before)return '';b=rect(90,35,180,55,'#dceafa')+txt(180,65,'車体')+rect(15,12,35,112,'#aab3ba')+rect(310,12,35,112,'#aab3ba')+txt(70,35,'↖',25)+txt(290,35,'↗',25)+txt(70,100,'↗',25)+txt(290,100,'↖',25)+txt(180,128,'引く力と押す力で浮く');}
+  else if(n>=49){if(before)return '';for(let i=0;i<8;i++)b+='<ellipse cx="180" cy="70" rx="65" ry="14" fill="#8ebc72" stroke="#47784b" transform="rotate('+(i*45)+' 180 70)"/>';b+=txt(180,140,'葉を地面に広げるロゼット');if(n===51)return '';}
+  else return '';
+  return '<svg viewBox="0 0 360 '+h+'" role="img" aria-label="磁石や植物の模式図" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
+}
+
+const WINTER_PLANT_PHOTOS = [["タンポポ","Taraxacum officinale (dandelion), yellow flower heads and a seed head above a leaf rosette (SaatPilot).jpg"],["ハルジオン","Philadelphia-fleabane.jpg"],["ナズナ","Capsella bursa-pastoris sl14.jpg"],["オオマツヨイグサ","Oenothera glazioviana leaf3 NT (15986283833).jpg"],["サザンカ","サザンカ(山茶花)(Camellia sasanqua)-花 (5844564921).jpg"],["ヤツデ","Fatsia-japonica-flowers.jpg"]];
+function winterPlantPhotoHtml(q, after) {
+  const n = MAGNET_IDS.indexOf(q.id)+1;
+  if(n<43||n>51||(!after&&n>48))return '';
+  const indices = n<=48?[n-43]:n===49?[0,2]:n===50?[0,1,2]:[4,5];
+  return indices.map(i=>{
+    const [name,file]=WINTER_PLANT_PHOTOS[i];
+    const url='https://commons.wikimedia.org/wiki/File:'+encodeURIComponent(file);
+    const src='https://commons.wikimedia.org/wiki/Special:Redirect/file/'+encodeURIComponent(file)+'?width=580';
+    return '<figure style="margin:12px auto;max-width:440px;text-align:center"><img src="'+src+'" alt="'+(after?name:'植物の参考写真')+'" loading="eager" referrerpolicy="no-referrer" style="display:block;width:100%;max-height:280px;object-fit:contain;border-radius:12px;background:#fff" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'block\'"><div style="display:none">写真を読み込めませんでした。</div>'+(after?'<figcaption>'+name+'・<a href="'+url+'" target="_blank" rel="noopener noreferrer">撮影者・出典・利用条件（Wikimedia Commons）</a></figcaption>':'')+'</figure>';
+  }).join('');
+}
+
+
 function expHtml(q) {
+  if (MAGNET_IDS.includes(q.id)) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
@@ -597,6 +638,7 @@ const QUESTION_WAVE_IMAGES = {
   'ri-0092': 'images/bottle-blow-water-a-b.svg'
 };
 function waveQuestionHtml(q) {
+  if (MAGNET_IDS.includes(q.id)) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
   const src = QUESTION_WAVE_IMAGES[q.id];
   return src ? '<img src="' + src + '?v=20261123" alt="音の波形を考えるための図" loading="eager" style="display:block;width:100%;max-width:620px;height:auto;margin:10px auto;border-radius:8px;background:#fff">' : '';
 }
@@ -1256,7 +1298,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ---------- 起動 ----------
 // questions.json と ママの設定を読む。設定は読めなくても（5秒で）あきらめて前回の写しで動く
-Promise.all([fetch(PARAMS.get('data') || 'data/questions.json?v=vocabulary-20261204', { cache: 'no-cache' }).then(r => r.json()), loadConf()]).then(([d, conf]) => {
+Promise.all([fetch(PARAMS.get('data') || 'data/questions.json?v=science-range-20261204', { cache: 'no-cache' }).then(r => r.json()), loadConf()]).then(([d, conf]) => {
   CONF = conf; OFF = new Set(conf.off);
   DATA = d; DATA.questions = applyEdits(d.questions, conf); current = d.tests.find(t => t.id === lsGet('ichimon.test.v1'+LS_SFX) && t.id !== 'vocab') || d.tests.find(t => t.current) || d.tests[0];
   home(); flush();
