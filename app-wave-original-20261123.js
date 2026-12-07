@@ -102,6 +102,17 @@ function finalSocialRound(candidates, n, previousIds) {
 }
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
+// 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-review-20261207-03"];
+MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
+function magnetReviewFirst(candidates, n, previousIds) {
+  if (filter !== '全部' && filter !== '理科') return [];
+  const today = localDay();
+  const byId = new Map(candidates.map(q => [q.id, q]));
+  return MAGNET_REVIEW_FIRST_IDS.map(id => byId.get(id)).filter(q => (
+    q && !previousIds.has(q.id) && !String(st(q.id).t || '').startsWith(today)
+  )).slice(0, n);
+}
 const SHOW_ALL = PARAMS.get('all') === '1';
 // 息子用の社会・理科の画面：まだ習っていない漢字（1〜3年の外）に、表示するときふりがなを足す（kanji-ruby.js。国語・ママ用は対象外）
 function KanjiRubyOn(q) { return !MAMA && q && (q.subject === '社会' || q.subject === '理科') && !!window.KanjiRuby; }
@@ -404,7 +415,8 @@ function pickNextNormal(candidates, previousIds, n) {
       selected.push(q); used.add(q.id); count--;
     }
   }
-  add(birdPriority(notPrevious,n),n);
+  add(magnetReviewFirst(notPrevious, n, previousIds), n);
+  add(birdPriority(notPrevious, n - selected.length), n);
   add(prefecturePriority(source, n), Math.ceil(n * 0.6));
   add(pick(fresh.filter(q => !used.has(q.id)), n), Math.max(0, Math.ceil(n * 0.6) - selected.length));
   add(pick(old, n), Math.ceil(n * 0.3));
@@ -474,9 +486,11 @@ function pickStart(list, n) {
       mixed.push(q);
     }
   }
-  const birds=birdPriority(originalList.filter(q=>!new Set(load(LS_RECENT_ROUND,[])).has(q.id)),n);
-  const birdIds=new Set(birds.map(q=>q.id));
-  return birds.concat(mixed.filter(q=>!birdIds.has(q.id)),pick(originalList.filter(q=>!birdIds.has(q.id)&&!mixed.some(m=>m.id===q.id)),n)).slice(0,n);
+  const previousIds = new Set(load(LS_RECENT_ROUND, []));
+  const first = magnetReviewFirst(originalList, n, previousIds)
+    .concat(birdPriority(originalList.filter(q => !previousIds.has(q.id)), n));
+  const firstIds = new Set(first.map(q => q.id));
+  return first.concat(mixed.filter(q => !firstIds.has(q.id)), pick(originalList.filter(q => !firstIds.has(q.id) && !mixed.some(m => m.id === q.id)), n)).slice(0,n);
 }
 
 function pool() {
@@ -534,13 +548,18 @@ function birdCategoryHtml(q) {
 // 第11回：解説用のオリジナル模式図（答えは解答後に表示）
 function magnetDiagram(q, before) {
   const n = MAGNET_IDS.indexOf(q.id)+1;
-  if (!n) return '';
+  if (!n && !MAGNET_REVIEW_FIRST_IDS.slice(2).includes(q.id)) return '';
   const txt=(x,y,t,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="#26384a">'+t+'</text>';
   const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'" stroke="#546475"/>';
   const pole=(x,y,p,w=55,h=32)=>rect(x,y,w,h,p==='N'?'#e97770':'#83b7e5')+txt(x+w/2,y+h/2+6,p);
   const bar=(x,y,p='N')=>pole(x,y,p)+pole(x+55,y,p==='N'?'S':'N');
   let b='',h=145;
-  if(n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
+  if(q.id === MAGNET_REVIEW_FIRST_IDS[2]) {
+    b = txt(60,28,'横の磁石',14) + txt(180,28,'車体',14) + txt(300,28,'横の磁石',14) + pole(31,48,'N',58,38) + pole(151,48,'N',58,38) + pole(271,48,'S',58,38);
+    if (!before) b += txt(180,122,'押す力も引く力も右向き →');
+  } else if(q.id === MAGNET_REVIEW_FIRST_IDS[3]) {
+    b = bar(125,69) + rect(161,74,38,22,'#ffffff') + txt(180,92,before ? '？' : '←',17) + txt(180,54,'→',23) + txt(180,128,'中央のあな',14);
+  } else if(n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
   else if(n<=21){if(before && (n<18||n>20))return '';const p=n===20?'S':'N',k=n===18?'S':p;b=bar(12,40,p==='N'?'S':'N')+bar(238,40,k)+txt(180,66,before?'？':p===k?'←　→':'→　←',24);if(!before)b+=txt(180,116,p===k?'同じ極：反発':'ちがう極：引き合う');}
   else if(n<=26){if(before)return '';for(let k=0;k<2;k++){b+=rect(10+k*190,12,150,92,'#ffffff');for(let i=0;i<9;i++){const x=35+k*190+i%3*49,y=29+Math.floor(i/3)*30; b+='<g transform="translate('+x+' '+y+') rotate('+(k?0:[40,90,150,-30,180,65,-80,120,20][i])+')">'+pole(-16,-7,'N',16,14)+pole(0,-7,'S',16,14)+'</g>';}}b+=txt(85,128,'ばらばら：弱い')+txt(275,128,'そろう：強い')+txt(180,65,'⇄',20);}
   else if(n<=28||n===42){if(before)return '';for(let i=0;i<6;i++)b+=pole(30+i*50,35,i%2?'S':'N',50,50);b+=txt(180,120,'N極とS極が交互に並ぶ');}
@@ -578,7 +597,7 @@ function winterPlantPhotoHtml(q, after) {
 
 
 function expHtml(q) {
-  if (MAGNET_IDS.includes(q.id)) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
+  if (MAGNET_IDS.includes(q.id) || MAGNET_REVIEW_FIRST_IDS.slice(2).includes(q.id)) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
@@ -646,7 +665,7 @@ const QUESTION_WAVE_IMAGES = {
   'ri-0092': 'images/bottle-blow-water-a-b.svg'
 };
 function waveQuestionHtml(q) {
-  if (MAGNET_IDS.includes(q.id)) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
+  if (MAGNET_IDS.includes(q.id) || MAGNET_REVIEW_FIRST_IDS.slice(2).includes(q.id)) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
   const src = QUESTION_WAVE_IMAGES[q.id];
   return src ? '<img src="' + src + '?v=20261123" alt="音の波形を考えるための図" loading="eager" style="display:block;width:100%;max-width:620px;height:auto;margin:10px auto;border-radius:8px;background:#fff">' : '';
 }
@@ -1337,7 +1356,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // ---------- 起動 ----------
 // questions.json と ママの設定を読む。設定は読めなくても（5秒で）あきらめて前回の写しで動く
-Promise.all([fetch(PARAMS.get('data') || 'data/questions.json?v=science-range-20261204', { cache: 'no-cache' }).then(r => r.json()), loadConf()]).then(([d, conf]) => {
+Promise.all([fetch(PARAMS.get('data') || 'data/questions.json?v=magnet-review-20261207', { cache: 'no-cache' }).then(r => r.json()), loadConf()]).then(([d, conf]) => {
   CONF = conf; OFF = new Set(conf.off);
   DATA = d; DATA.questions = applyEdits(d.questions, conf); current = d.tests.find(t => t.id === lsGet('ichimon.test.v1'+LS_SFX) && t.id !== 'vocab') || d.tests.find(t => t.current) || d.tests[0];
   home(); flush();
