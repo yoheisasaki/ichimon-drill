@@ -103,7 +103,7 @@ function finalSocialRound(candidates, n, previousIds) {
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 // 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
-const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-7","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-39","ri-mag-40"];
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-7","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-05","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-39","ri-mag-40"];
 MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
 function magnetReviewFirst(candidates, n, previousIds) {
   if (filter !== '全部' && filter !== '理科') return [];
@@ -579,7 +579,22 @@ function compassOverview(target=0, before=false) {
   if(!before)b+=txt(180,289,'針のN極は、その場所の磁力線にそろう',13);
   return '<svg viewBox="0 0 360 300" role="img" aria-label="棒磁石のまわりの方位磁針の向き" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
 }
+function magnetRepelTrials(mode) {
+  const t=(x,y,v,c='#26384a',size=14,b=false)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-size="'+size+'" font-weight="'+(b?'bold':'normal')+'" fill="'+c+'">'+v+'</text>';
+  const r=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="#586474"/>';
+  let b='';
+  for(let i=0;i<2;i++){
+    const y=12+i*100, repel=i===0&&mode!=='iron', ax=repel?8:18, bx=repel?192:168;
+    b+=t(170,y+13,(i+1)+'回目：'+(i?'S':'N')+'極を近づける')+r(ax,y+25,75,28,i?'#e97770':'#83b7e5')+r(ax+75,y+25,75,28,i?'#83b7e5':'#e97770')+t(ax+37.5,y+44,i?'N':'S')+t(ax+112.5,y+44,i?'S':'N');
+    if(mode==='magnet')b+=r(bx,y+25,75,28,'#e97770')+r(bx+75,y+25,75,28,'#83b7e5')+t(bx+37.5,y+44,'N')+t(bx+112.5,y+44,'S');
+    else b+=r(bx,y+25,150,28,mode==='iron'?'#bec3ca':'#8cc8aa')+t(bx+75,y+44,mode==='iron'?'鉄の棒':'B')+(mode==='question'?'<circle cx="'+(bx+10)+'" cy="'+(y+39)+'" r="6" stroke="#26384a" stroke-width="2" fill="none"/>':'');
+    if(repel)b+='<path d="M158 '+(y+64)+' H131 l8 -5 M131 '+(y+64)+' l8 5 M192 '+(y+64)+' H219 l-8 -5 M219 '+(y+64)+' l-8 5" stroke="#b42318" stroke-width="2.5" fill="none"/>';
+    b+=t(170,y+86,repel?'しりぞけ合う':'くっつく',repel?'#b42318':'#18734e',16,true);
+  }
+  return '<svg viewBox="0 0 350 215" role="img" aria-label="N極とS極を順番に同じ端に近づけた実験結果" style="display:block;width:100%;max-width:350px;height:auto;background:#fff;border-radius:8px;margin:8px auto">'+b+'</svg>';
+}
 function magnetDiagram(q, before) {
+  if(q.id==='ri-mag-review-20261207-01')return magnetRepelTrials(before?'question':'magnet');
   if(q.id==='ri-mag-38')return before?'<svg viewBox="0 0 320 76" style="display:block;width:100%;max-width:300px;margin:auto"><rect x="55" y="5" width="210" height="26" fill="#ecc66e" stroke="#777"/><rect x="55" y="43" width="210" height="26" fill="#8cc8aa" stroke="#777"/><text x="160" y="23" text-anchor="middle" fill="#333">A</text><text x="160" y="61" text-anchor="middle" fill="#333">B</text></svg>':'';
   if(q.id==='ri-mag-42'&&before)return '<figure style="margin:8px auto;max-width:300px;text-align:center"><img src="https://images.ctfassets.net/f1fikihmjtrp/WdDRTZXM1Omd9lRyELLkR/7d31c7b0a800159f355086ed35e1a6fd/28921-1024-M-4ww.jpg" alt="白い表面と黒い裏面のある、薄く曲げられるマグネットシート" style="display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px" referrerpolicy="no-referrer"><figcaption style="font-size:13px">マグネットシート：うすくて曲げられる磁石<br>冷蔵庫などの鉄の面にはりつくよ。<br><small>写真：BLICK Art Materials</small></figcaption></figure><figure style="margin:8px auto;max-width:300px;text-align:center"><img src="https://hi-ad.jp/html/upload/save_image/product/0531105335_66592d9fb8a6b.webp" alt="冷蔵庫に貼った水道修理のマグネット広告" style="display:block;width:100%;max-height:260px;object-fit:contain;border-radius:8px" referrerpolicy="no-referrer"><figcaption style="font-size:13px">身近な例：ポストに入っている水道修理の広告。冷蔵庫などに貼れる、うすい磁石だよ。<br><small>写真：<a href="https://hi-ad.jp/products/detail/T101800209" target="_blank" rel="noopener noreferrer">販促花子</a></small></figcaption></figure><figure style="margin:8px auto;max-width:300px;text-align:center"><img src="https://img.kurashinista.jp/get/2016/09/15/1b53b0d91d119e45d35f0b9244f2929b.jpeg?size=480&amp;v=1" alt="いろいろな形の水道修理などのマグネット広告" style="display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px" referrerpolicy="no-referrer"><figcaption style="font-size:13px">いろいろな形のマグネット広告<br><small>写真：<a href="https://kurashinista.jp/feature/detail/869" target="_blank" rel="noopener noreferrer">暮らしニスタ</a></small></figcaption></figure>';
   const compassNumber = /^ri-mag-compass-20261208-(\d+)$/.exec(q.id);
@@ -866,6 +881,7 @@ function magnetCompareExplanation(q){
   return '<div class="exp"><p>Aが鉄の棒、Bが磁石だった場合を考えよう。</p><b>① 端と端</b>'+magnetCompareSvg('end',true)+'<p>磁石の端は磁力が強い。入れかえても磁石の端と鉄の端が近づくので、どちらもくっつく。見分けられないね。</p><b>② 横に並べる</b>'+magnetCompareSvg('side',true)+'<p>横に並べると磁力の強い両端も鉄に近づく。入れかえてもくっつくので、見分けられないね。</p><b>③ 端と真ん中</b>'+magnetCompareSvg('middle',true)+'<p>1回目はBの端をAの真ん中に近づける。磁石の端は<strong style="color:#b42318;font-size:1.2em">磁力が強い</strong>から、くっつくよ。</p><p>2回目はAの端をBの真ん中に近づける。磁石の真ん中は<strong style="color:#175ba5;font-size:1.2em">磁力が弱い</strong>から、くっつきにくいよ。</p><p><b>入れかえると結果が変わるので、Bが磁石だとわかる。</b> 強く引きつけ合ったときに端を近づけた方が磁石だよ。</p></div>';
 }
 function expHtml(q) {
+  if(q.id==='ri-mag-review-20261207-01')return '<div class="exp"><b>もしBが鉄の棒なら？</b>'+magnetRepelTrials('iron')+'<p>鉄はN極にもS極にも引きつけられるよ。どちらもくっつくね。</p><b>では、今回のBは？</b>'+magnetRepelTrials('magnet')+'<p>N極を近づけるとしりぞけ合ったね。<strong style="color:#b42318;font-size:1.18em">しりぞけ合うのは磁石の同じ極どうし。</strong> だからBは磁石だよ。</p><p><b>覚え方：</b>くっつくだけでは磁石か鉄か分からない。<strong style="color:#b42318;font-size:1.18em">しりぞけ合えば磁石だと分かる！</strong></p></div>';
   if(q.id==='ri-mag-38') return magnetCompareExplanation(q);
   if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+magnetHoleGuide(q)+((/^ri-mag-compass-20261208-[1-8]$/.test(q.id)||q.id==='ri-mag-review-20261207-03')?compassOverview(): '')+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
