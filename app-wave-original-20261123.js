@@ -1304,6 +1304,14 @@ function reask(q) {
   if (S.rpg) { w = Object.create(q); w._rv = { origin: q._rv ? q._rv.origin : S.lastOrigin }; }
   S.queue.splice(at, 0, w);
 }
+function compassChoiceHtml(o,q) {
+  if(!(/^ri-mag-compass-20261208-(?:[4569]|1[0-3])$/.test(q.id)||q.id==='ri-mag-review-20261207-03')) return qr(o,q);
+  const dir=String(o).replace(/を向く$/,'');
+  const angles={'右':0,'右下':45,'下':90,'左下':135,'左':180,'左上':225,'上':270,'右上':315};
+  if(!Object.prototype.hasOwnProperty.call(angles,dir))return qr(o,q);
+  const a=angles[dir],rad=a*Math.PI/180,dx=Math.cos(rad),dy=Math.sin(rad);
+  return '<svg viewBox="0 0 120 100" role="img" aria-label="N極が'+dir+'を向く方位磁針" style="display:block;width:112px;max-width:100%;height:88px;margin:auto"><circle cx="60" cy="50" r="39" fill="#fff" stroke="#64748b" stroke-width="1.8"/><g transform="translate(60 50) rotate('+a+')"><path d="M-27 0 L0 -8 L0 8Z" fill="#528bc9" stroke="#345b84"/><path d="M27 0 L0 -8 L0 8Z" fill="#dc6262" stroke="#a43b3b"/><circle r="2.5" fill="#444"/></g><text x="'+(60+32*dx-10*dy)+'" y="'+(50+32*dy+10*dx+4)+'" font-size="12" font-weight="bold" text-anchor="middle" fill="#a43b3b">N</text><text x="'+(60-32*dx-10*dy)+'" y="'+(50-32*dy+10*dx+4)+'" font-size="12" font-weight="bold" text-anchor="middle" fill="#345b84">S</text></svg>';
+}
 function question() {
   window.__ichimonQuizRunning = true;
   closeFeedbackScreen();
@@ -1328,7 +1336,7 @@ function question() {
     <div class="card${q.map ? ' withmap' : ''}${waveQuestionHtml(q) || birdPhotoHtml(q) || socialPhotoHtml(q) ? ' withillustration' : ''}" style="display:flex;flex-direction:column;align-items:stretch;gap:12px"><div class="qt" style="width:100%;min-width:0;max-width:100%;flex:none;white-space:normal;overflow-wrap:break-word;text-align:center">${qr(q.q, q)}</div>${waveQuestionHtml(q)}${birdPhotoHtml(q)}${socialPhotoHtml(q)}</div>
     ${q.map ? '<div class="map' + (isIn ? ' small' : '') + '" id="map"></div>' : ''}
     ${isIn ? `<div class="inbox"><input id="ans" class="ans" type="text" inputmode="text" lang="ja" placeholder="ひらがなで かいてね" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="big go" id="submit" disabled>こたえる</button><button class="skip" id="skip">わかんない</button></div>` : ''}
-    <div class="choices">${opts.map((o, i) => `<button class="choice" data-i="${i}"><span class="dot"></span><span>${qr(o, q)}</span></button>`).join('')}</div>
+    <div class="choices">${opts.map((o, i) => `<button class="choice" data-i="${i}"><span class="dot"></span><span>${compassChoiceHtml(o, q)}</span></button>`).join('')}</div>
     ${isIn ? '' : '<div class="decidew" id="decidew" hidden><button class="big go" id="decide">✓ これで けってい</button></div>'}
 
     <div class="next" id="next"></div>
