@@ -103,7 +103,7 @@ function finalSocialRound(candidates, n, previousIds) {
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 // 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
-const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-review-20261207-03","ri-mag-electro-20261208-1","ri-mag-electro-20261208-2","ri-mag-39","ri-mag-electro-20261208-3","ri-mag-electro-20261208-4","ri-mag-40"];
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-electro-20261208-1","ri-mag-electro-20261208-2","ri-mag-39","ri-mag-electro-20261208-3","ri-mag-electro-20261208-4","ri-mag-40"];
 MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
 function magnetReviewFirst(candidates, n, previousIds) {
   if (filter !== '全部' && filter !== '理科') return [];
@@ -651,7 +651,7 @@ function magnetDiagram(q, before) {
       b+='<path d="M15 242 H345" stroke="#cbd5e1"/>';
       b+=txt(180,264,'③ 2つの力を合わせる',15)+pole(25,286,'N',60,34)+pole(150,286,'N',60,34)+pole(275,286,'S',60,34)+txt(180,281,'車体',12)+ar(180,343,100)+txt(180,378,'車体は右へ進む！',16);
     }
-  } else if(q.id === MAGNET_REVIEW_FIRST_IDS[3]) {
+  } else if(q.id === 'ri-mag-review-20261207-03') {
     b = bar(125,69) + rect(161,74,38,22,'#ffffff') + txt(180,92,before ? '？' : '←',17) + txt(180,54,'→',23) + txt(180,128,'中央のあな',14);
   } else if(n>0&&n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
   else if(n>0&&n<=21){if(before && (n<18||n>20))return '';const p=n===20?'S':'N',k=n===18?'S':p;b=bar(12,40,p==='N'?'S':'N')+bar(238,40,k)+txt(180,66,before?'？':p===k?'←　→':'→　←',24);if(!before)b+=txt(180,116,p===k?'同じ極：反発':'ちがう極：引き合う');}
