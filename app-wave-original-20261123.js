@@ -913,6 +913,9 @@ function expHtml(q) {
   if(bird!==null)return bird;
   const t = expText(q);
   const im = EXPLANATION_IMAGES[q.id];
+  const foodFigure = (url, label, source, sourceName) => '<figure style="margin:12px auto;text-align:center"><img src="'+url+'" alt="'+label+'" loading="eager" referrerpolicy="no-referrer" style="display:block;width:100%;max-width:450px;height:auto;margin:auto;border-radius:10px"><figcaption>'+label+'（<a href="'+source+'" target="_blank" rel="noopener noreferrer">'+sourceName+'</a>）</figcaption></figure>';
+  const foodPhotos = ['sha-20261208-12-09','sha-20261208-12-22','sha-20261208-12-37'].includes(q.id) ? foodFigure('https://commons.wikimedia.org/wiki/Special:Redirect/file/Dadacha-Mame.JPG?width=580','だだちゃ豆','https://commons.wikimedia.org/wiki/File:Dadacha-Mame.JPG','Haseyu- / Wikimedia Commons・Public domain') : ['sha-20261208-12-10','sha-20261208-12-43'].includes(q.id) ? foodFigure('https://www.maff.go.jp/j/shokusan/gi_act/register/0123/img/0123_productImg.jpg','完成した伊達のあんぽ柿','https://www.maff.go.jp/j/shokusan/gi_act/register/0123/index.html','農林水産省') + foodFigure('https://www.date-shi.jp/wp-content/uploads/2017/08/anpogaki-dukuri5.jpg','柿をつるして干しているところ','https://www.date-shi.jp/1582','伊達市振興公社') : '';
+
   const placeKey = /^sha-20261208-12-(\d+)$/.exec(q.id);
   const placeMap = placeKey && REVERSE_PREF_MAPS[String(Number(placeKey[1]))] ? '<figure style="margin:12px 0;background:#fff;border-radius:12px;overflow:hidden">'+REVERSE_PREF_MAPS[String(Number(placeKey[1]))]+'</figure>' : '';
   const aizuPhoto = ['sha-20261208-12-08','sha-20261208-12-17','sha-20261208-12-31','sha-20261208-12-45','sha-20261208-12-75'].includes(q.id) ? '<figure style="margin:12px auto;text-align:center"><img src="https://www.tif.ne.jp/images/upload/20210521135853fm6g8z.jpg" alt="会津塗の実物" referrerpolicy="no-referrer" style="display:block;width:100%;max-width:450px;height:auto;margin:auto;border-radius:10px"><figcaption>会津塗（<a href="https://www.tif.ne.jp/jp/entry/article.html?spot=5282" target="_blank" rel="noopener noreferrer">ふくしまの旅・出典写真</a>）</figcaption></figure>' : '';
@@ -966,7 +969,7 @@ function expHtml(q) {
   }
   if (!t && !im && !soundGuide && !basinCompare) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  return '<div class="exp">' + (t ? qr(t, q) : '') + placeMap + aizuPhoto + basinCompare + fig + soundGuide + '</div>';
+  return '<div class="exp">' + (t ? qr(t, q) : '') + placeMap + aizuPhoto + foodPhotos + basinCompare + fig + soundGuide + '</div>';
 }
 // 音の波の図：答えを先に示さないものだけ問題中にも表示する。
 const QUESTION_WAVE_IMAGES = {
