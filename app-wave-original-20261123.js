@@ -580,6 +580,7 @@ function compassOverview(target=0, before=false) {
   return '<svg viewBox="0 0 360 300" role="img" aria-label="棒磁石のまわりの方位磁針の向き" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
 }
 function magnetDiagram(q, before) {
+  if(q.id==='ri-mag-42'&&before)return '<figure style="margin:8px auto;max-width:300px;text-align:center"><img src="https://images.ctfassets.net/f1fikihmjtrp/WdDRTZXM1Omd9lRyELLkR/7d31c7b0a800159f355086ed35e1a6fd/28921-1024-M-4ww.jpg" alt="白い表面と黒い裏面のある、薄く曲げられるマグネットシート" style="display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px" referrerpolicy="no-referrer"><figcaption style="font-size:13px">マグネットシート：うすくて曲げられる磁石<br>冷蔵庫などの鉄の面にはりつくよ。<br><small>写真：BLICK Art Materials</small></figcaption></figure>';
   const compassNumber = /^ri-mag-compass-20261208-(\d+)$/.exec(q.id);
   if(compassNumber && Number(compassNumber[1])>=9) return compassOverview(Number(compassNumber[1]),before);
   const n = MAGNET_IDS.indexOf(q.id)+1;
