@@ -1124,6 +1124,37 @@ function showAnswerFeedback(q, ok, skipped) {
       quizRpgFeedbackHtml()+
       '<button type="button" class="quiz-feedback-action" id="quiz-next-question">つぎの問題へ ▶</button>'+
       '</div>';
+    // 県庁所在地・米沢牛の解説：県境と都市の位置を答え合わせ後に表示する。
+    const capitalLocations = {
+      '横浜市':['神奈川県',139.6425,35.4478], '甲府市':['山梨県',138.5684,35.6642],
+      'さいたま市':['埼玉県',139.6489,35.8570], '水戸市':['茨城県',140.4468,36.3418],
+      '千葉市':['千葉県',140.1233,35.6073], '静岡市':['静岡県',138.3831,34.9769],
+      '宇都宮市':['栃木県',139.8836,36.5658], '前橋市':['群馬県',139.0608,36.3912],
+      '金沢市':['石川県',136.6256,36.5947], '福井市':['福井県',136.2216,36.0652],
+      '新潟市':['新潟県',139.0232,37.9026], '富山市':['富山県',137.2113,36.6953],
+      '山形市':['山形県',140.3633,38.2404], '福島市':['福島県',140.4676,37.7503],
+      '東京':['東京都',139.6917,35.6895], '新宿区':['東京都',139.6917,35.6895],
+      '米沢市':['山形県',140.1169,37.9222]
+    };
+    const isCapital = q.subject === '社会' && /県庁|府庁|都庁|道庁/.test(q.q);
+    const isBeef = q.id === 'sha-20261208-12-38';
+    const city = isBeef ? '米沢市' : String(q.a).replace(/\{([^|{}]+)\|[^{}]+\}/g,'$1');
+    const loc = (isCapital || isBeef) && capitalLocations[city];
+    if (loc) {
+      const box = document.createElement('section');
+      box.style.cssText = 'background:white;border-radius:12px;padding:10px;margin:12px 0;color:#222;text-align:center';
+      const title = document.createElement('strong');
+      title.textContent = loc[0] + '：' + (city === '東京' ? '新宿区（都庁）' : city) + 'の位置';
+      box.appendChild(title);
+      const drawing = document.createElement('div'); box.appendChild(drawing);
+      const legend = document.createElement('small'); legend.textContent = 'オレンジ色＝県・都　赤い星＝都市の位置　上が北'; box.appendChild(legend);
+      detail.querySelector('.quiz-feedback-detail').insertBefore(box,detail.querySelector('#quiz-next-question'));
+      loadMaps().then(([md,ft])=>{
+        if (!box.isConnected) return;
+        const mark = {name:city,type:'市',geom:{point:[loc[1],loc[2]]}};
+        renderMap(drawing,md,ft.filter(f=>f.name!==city).concat(mark),{hl:loc[0],mark:city},{aspect:1.35});
+      }).catch(()=>{drawing.textContent='地図を読み込めませんでした。';});
+    }
     if (q.prefExplain) {
       const mapBox = document.createElement('div');
       mapBox.style.cssText = 'background:white;border-radius:12px;padding:10px;margin:12px 0;color:#222;text-align:center';
