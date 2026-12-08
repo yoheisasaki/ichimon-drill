@@ -32,8 +32,8 @@
     var pts = []; (mapq && mapq.mark ? [byName[mapq.mark]] : []).forEach(function (f) { if (f) pts = pts.concat(geomPts(pr, f)); });
     if (opts.all) pts = [];
     var tohoku = ['青森県','岩手県','秋田県','宮城県','山形県','福島県'];
-    var regional = mapq && !mapq.mark && ['山形県','福島県'].indexOf(mapq.hl) >= 0 && tohoku.every(function(n){return !!mapData.bbox[n] && !!mapData.prefs[n];});
-    var v = regional ? view(mapData, [], tohoku, 0.85, 1.12) : view(mapData, pts, hl, aspect, 1.6);
+    var regional = mapq && (!mapq.mark || mapq.mark === '最上川') && ['山形県','福島県'].indexOf(mapq.hl) >= 0 && tohoku.every(function(n){return !!mapData.bbox[n] && !!mapData.prefs[n];});
+    var v = regional ? view(mapData, pts, tohoku, 0.85, 1.12) : view(mapData, pts, hl, aspect, 1.6);
     if (opts.all || opts.overview) v = [0, 0, mapData.viewBox[2], mapData.viewBox[3]];
     container.innerHTML = '';
     var svg = el('svg', { viewBox: v.join(' '), width: '100%', style: 'display:block;border-radius:16px;background:#dff0fb', role: 'img', 'aria-label': '地図' });
