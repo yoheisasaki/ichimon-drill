@@ -512,6 +512,19 @@ function expText(q) {
 }
 // 図解は問題を解く前ではなく、答え合わせ後の解説だけに表示する。
 const EXPLANATION_IMAGES = {
+  'sha-20261208-12-14': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-39': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-42': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-49': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-50': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-53': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-54': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-57': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-76': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-77': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-79': {src:'data/shonai-fukushima-compare-20261209.svg',alt:'庄内平野と福島盆地の位置、米づくりとももの栽培'},
+  'sha-20261208-12-70': {src:'data/mini-shinkansen-20261209.svg',alt:'ミニ新幹線は在来線を改良して乗り入れる'},
+  'sha-20261208-12-71': {src:'data/mini-shinkansen-20261209.svg',alt:'ミニ新幹線は在来線を改良して乗り入れる'},
   'sha-20261208-12-64': {src:'data/sea-routes-20261209.svg',alt:'東廻り航路と西廻り航路：酒田から江戸・大阪へ'},
   'sha-20261208-12-65': {src:'data/sea-routes-20261209.svg',alt:'東廻り航路と西廻り航路：酒田から江戸・大阪へ'},
   'sha-20261208-12-66': {src:'data/sea-routes-20261209.svg',alt:'東廻り航路と西廻り航路：酒田から江戸・大阪へ'},
