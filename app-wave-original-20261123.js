@@ -548,13 +548,23 @@ function birdCategoryHtml(q) {
 // 第11回：解説用のオリジナル模式図（答えは解答後に表示）
 function magnetDiagram(q, before) {
   const n = MAGNET_IDS.indexOf(q.id)+1;
-  if (!n && !MAGNET_REVIEW_FIRST_IDS.slice(2).includes(q.id)) return '';
+  if (!n && !MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id)) return '';
   const txt=(x,y,t,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="#26384a">'+t+'</text>';
   const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'" stroke="#546475"/>';
   const pole=(x,y,p,w=55,h=32)=>rect(x,y,w,h,p==='N'?'#e97770':'#83b7e5')+txt(x+w/2,y+h/2+6,p);
   const bar=(x,y,p='N')=>pole(x,y,p)+pole(x+55,y,p==='N'?'S':'N');
   let b='',h=145;
-  if(q.id === MAGNET_REVIEW_FIRST_IDS[2]) {
+  if(q.id === MAGNET_REVIEW_FIRST_IDS[1]) {
+    h=220;
+    for(let i=0;i<2;i++){
+      const y=12+i*105;
+      b+=txt(67,y+15,'磁石A',14)+txt(290,y+15,'棒B',14)
+        +bar(12,y+24,i?'N':'S')+rect(238,y+24,110,32,'#c6cbd1')
+        +txt(250,y+46,'★',19)+txt(180,y+46,i?'→  ←':'←  →',22)
+        +txt(180,y+79,i?'② 引き合った':'① しりぞけ合った',17);
+      if(!before)b+=txt(275,y+46,'N極',13);
+    }
+  } else if(q.id === MAGNET_REVIEW_FIRST_IDS[2]) {
     b = txt(60,28,'横の磁石',14) + txt(180,28,'車体',14) + txt(300,28,'横の磁石',14) + pole(31,48,'N',58,38) + pole(151,48,'N',58,38) + pole(271,48,'S',58,38);
     if (!before) b += txt(180,122,'押す力も引く力も右向き →');
   } else if(q.id === MAGNET_REVIEW_FIRST_IDS[3]) {
@@ -597,7 +607,7 @@ function winterPlantPhotoHtml(q, after) {
 
 
 function expHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || MAGNET_REVIEW_FIRST_IDS.slice(2).includes(q.id)) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
+  if (MAGNET_IDS.includes(q.id) || MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id)) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
@@ -665,7 +675,7 @@ const QUESTION_WAVE_IMAGES = {
   'ri-0092': 'images/bottle-blow-water-a-b.svg'
 };
 function waveQuestionHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || MAGNET_REVIEW_FIRST_IDS.slice(2).includes(q.id)) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
+  if (MAGNET_IDS.includes(q.id) || MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id)) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
   const src = QUESTION_WAVE_IMAGES[q.id];
   return src ? '<img src="' + src + '?v=20261123" alt="音の波形を考えるための図" loading="eager" style="display:block;width:100%;max-width:620px;height:auto;margin:10px auto;border-radius:8px;background:#fff">' : '';
 }
