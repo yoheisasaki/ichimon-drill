@@ -197,50 +197,147 @@
     return true;
   }
 
-  // ============ 2. ガチャ ============
+  // ============ 2. ガチャ（段階昇格） ============
+  // ①レバーをタップ → どれも同じ「ふつうのカプセル」が落ちる ②ふるえて 白→青(R)→紫(SR)→金(SSR)→虹(UR) と化ける（当選レア度で止まる）
+  // ③タップで開ける → レア度の文字 → 装備の絵と名前・NEW!・つよさのカウントアップ。結果は③まで DOM にも出さない（results は閉じた中だけで持つ）。
+  const STAGE_SND = ['decide', 'kira', 'rare', 'uoo'];
+  const STAGE_COL = ['#f6f8ff', '#4aa3ff', '#b062ff', '#ffb300', '#ff7de0'];
   function gachaCard(r, i) {
     const t = r.tier || 'N', tag = r.dup ? '<i class="tag dup">ダブり</i>' : '<i class="tag new">NEW!</i>';
     const pw = r.dup ? '<span class="q">かさね +' + r.stack + '<br>パワーアップ！</span>' : '<span class="pw">つよさ ' + (r.delta > 0 ? '↑+' + fmt(r.delta) : fmt(r.pw)) + '</span>';
     return '<div class="gc" style="--tc:' + (TC[t] || TC.N) + ';--cd:' + Math.min(900, 200 + i * 60) + 'ms"><div class="r1">' + rarityTag(t) + tag + '</div><div class="r2">' + itemIcon(r.item) + '<span class="nm">' + esc(r.name) + '</span></div>' + pw +
       (r.over ? '<small>ランクアップ！</small>' : r.equipped ? '<small>そうびしたよ</small>' : '') + (r.pet ? '<small>たまごに であった！</small>' : '') + '</div>';
   }
-  function gacha(results, opts) {
-    if (!doc || !doc.body || !results || !results.length) return false;
+  const gSortAsc = list => list.slice().sort((a, b) => (TI[a.tier] || 0) - (TI[b.tier] || 0) || (a.delta || 0) - (b.delta || 0));
+  function gachaStart(opts) {
+    if (!doc || !doc.body) return false;
     opts = opts || {};
-    const best = results.slice().sort((a, b) => (TI[b.tier] || 0) - (TI[a.tier] || 0) || (b.delta || 0) - (a.delta || 0))[0], bt = best.tier || 'N', bi = TI[bt] || 0, col = TC[bt] || TC.N;
-    const left = RPG.save ? C.ensureGacha(RPG.save).tickets : 0;
-    const dots = ['N', 'R', 'SR', 'SSR', 'UR'].map(t => '<div class="d' + (t === bt ? ' on' : '') + '" style="--c:' + (t === 'UR' ? 'conic-gradient(#ff5a5a,#ffd24d,#7dff7d,#4de0ff,#8a7dff,#ff5a5a)' : TC[t]) + '"><i></i>' + t + '</div>').join('');
-    const rest = results.filter(r => r !== best);
-    const html = '<div class="bst-col" style="--tc:' + col + '">' +
-      '<div class="gtop"><span>' + ttl('ガチャ') + '</span><div class="tk"><img class="px" src="' + BOOST + 'ticket.png" alt=""><span>× ' + left + '</span></div></div>' +
-      '<div id="bstG1">' + (bi >= 2 ? '<div class="grays conic"></div>' : '') + '<div class="gglow"></div>' +
-      '<div class="gstage"><div class="gcap" id="bstCap"><div class="cu"></div><div class="cd"></div></div></div>' +
-      (bi >= 2 ? confetti(reduce() ? 0 : 26, '50%', 210, 200, 1250) : '') + '<div class="gtier" id="bstTier" hidden>' + ttl(esc(bt) + '！', bi >= 4 ? 'rb big' : bi === 3 ? 'ssr big' : bi === 2 ? 'sr big' : 'r big') + '</div>' +
-      '<div class="gcols"><div>ひかりの いろで レアど が わかる！</div><div class="dots">' + dots + '</div></div>' + (bi >= 3 ? '<div class="flash" id="bstFl" style="display:none;--fd:0ms"></div>' : '') + '</div>' +
-      '<div class="gres" id="bstG2" hidden><div class="hd2">' + ttl('けっか！ ' + results.length + 'こ ゲット！') + '</div>' +
-      '<div class="gscroll"><div class="gtop2" style="--tc:' + col + '"><div class="im">' + itemIcon(best.item) + '</div><div><div>' + rarityTag(bt) + (best.dup ? '<i class="tag dup">ダブり</i>' : '<i class="tag new">NEW!</i>') + '</div><div class="nm">' + esc(best.name) + '</div>' +
-      (best.dup ? '<div class="up">かさね +' + best.stack + '</div>' : '<small>つよさ</small><div class="up">' + (best.delta > 0 ? '↑+' + fmt(best.delta) : fmt(best.pw)) + '</div>') + '</div></div>' +
-      (rest.length ? '<div class="ggrid">' + rest.map((r, i) => gachaCard(r, i)).join('') + '</div>' : '') + '</div>' +
-      '<div class="btns">' + (left > 0 ? '<button type="button" class="btn" id="bstAgain">もういちど ひく <small style="font-family:var(--bf);font-size:14px">ガチャけん ×' + left + '</small></button>' : '') + '<button type="button" class="btn alt" id="bstOK">とじる</button></div></div>' +
-      '<div class="tapnote" id="bstNote">タップで スキップ</div></div>';
+    const n = Math.max(1, Math.floor(opts.n) || 1), log = RPG.boost.gachaLog = RPG.boost.gachaLog || [];
+    const tickets = () => RPG.save ? C.ensureGacha(RPG.save).tickets : 0, pityLine = () => { if (!RPG.save) return ''; const k = C.pityLeft(RPG.save); return k > 0 ? 'あと ' + k + ' 回 ひくと、つぎは SSR かくてい！' : 'つぎの 1回は SSR かくてい！'; };
+    const html = '<div class="bst-col">' +
+      '<div class="gtop"><span>' + ttl('ガチャ') + '</span><div class="tk"><img class="px" src="' + BOOST + 'ticket.png" alt=""><span id="gTix">× ' + tickets() + '</span></div></div>' +
+      '<div class="gstage" id="gStage"><div class="grays conic" id="gRays"></div><div class="gglow" id="gGlow"></div>' +
+      '<div class="gcap" id="gCap"><div class="cu"></div><div class="cd"></div></div><div class="gmany" id="gMany" hidden></div>' +
+      '</div><div class="gdark" id="gDark"></div><div id="gFx" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4"></div>' +
+      '<div class="gmsg blink" id="gMsg">レバーを タップ！<small>' + esc(pityLine()) + '</small></div>' +
+      '<button type="button" class="glever" id="gLever"><i class="kn"></i>' + (n > 1 ? n + 'こ まわす！' : 'まわす！') + '</button>' +
+      '<div id="gTop"></div><div id="gCard"></div><div class="gbtns" id="gBtns" hidden></div></div>';
     const sc = { start() {
       const el = sc.el = mountEl('modal', html), q = x => el.querySelector(x);
-      const cap = q('#bstCap');
-      const showRes = () => {
-        sc.clear(); sc.skip = null; q('#bstG1').hidden = true; q('#bstG2').hidden = false; q('#bstNote').hidden = true; snd(bi >= 2 ? 'reward' : 'kira');
+      const cap = q('#gCap'), fx = q('#gFx'), msg = q('#gMsg'), glow = q('#gGlow'), rays = q('#gRays'), dark = q('#gDark'), btns = q('#gBtns');
+      let st = 'lever', results = null, order = [], idx = 0, cur = null, fast = false, ended = false, t0 = 0;
+      const setMsg = (t, sub, blink) => { msg.innerHTML = esc(t) + (sub ? '<small>' + esc(sub) + '</small>' : ''); msg.classList.toggle('blink', !!blink); msg.hidden = !t; };
+      const finish = () => { if (ended) return; ended = true; if (results && opts.onEnd) { try { opts.onEnd(results); } catch (e) {} } };
+      const d0 = sc.done; sc.done = () => { finish(); d0(); };
+      const petsAfter = () => (results || []).filter(r => r.pet).forEach(r => pet(r.pet));
+      const flashAt = strong => { if (reduce()) return; const f = doc.createElement('div'); f.className = 'flash' + (strong ? '' : ' sm'); f.style.setProperty('--fd', '0ms'); fx.appendChild(f); sc.at(900, () => f.remove()); };
+      const puff = k => { if (reduce()) return; const p = doc.createElement('i'); p.className = 'gpuff'; p.style.setProperty('--pc', STAGE_COL[k]); q('#gStage').appendChild(p); sc.at(520, () => p.remove()); };
+      const shake = k => { cap.className = cap.className.replace(/\bshk\d\b/g, '').trim(); if (k && !reduce()) cap.classList.add('shk' + k); };
+      const setStage = k => { cap.className = cap.className.replace(/\bs\d\b/g, '').trim() + ' s' + k; cap.style.setProperty('--sc', STAGE_COL[k]); glow.style.setProperty('--gc', STAGE_COL[k]); glow.classList.toggle('on', k > 0); };
+      const promote = k => {
+        shake(0); setStage(k); cap.classList.remove('pop'); void cap.offsetWidth; if (!reduce()) cap.classList.add('pop');
+        if (k === 4) dark.classList.remove('on');
+        puff(k); flashAt(false); snd(STAGE_SND[k - 1] || 'kira');
       };
-      cap.style.setProperty('--tc', col); cap.querySelector('.cu').style.background = bt === 'UR' ? 'linear-gradient(90deg,#ff5a5a,#ffd24d,#4aff9a,#4aa3ff,#b062ff)' : col;
-      sc.skip = showRes;
-      q('#bstOK').onclick = () => { sc.close(); results.filter(r => r.pet).forEach(r => pet(r.pet)); };
-      const ag = q('#bstAgain'); if (ag) ag.onclick = () => { sc.done(); results.filter(r => r.pet).forEach(r => pet(r.pet)); if (opts.again) opts.again(); };
-      if (reduce()) { showRes(); return; }
-      snd('decide');
-      sc.at(1250, () => { cap.classList.add('open'); q('#bstTier').hidden = false; snd(bi >= 3 ? 'ssr' : bi === 2 ? 'rare' : 'kira'); const fl = q('#bstFl'); if (fl) fl.style.display = ''; });
-      sc.at(2500, showRes);
+      const toReady = () => {
+        sc.clear(); st = 'ready'; shake(0); cap.classList.remove('pop'); cap.classList.add('here'); if (!reduce()) cap.classList.add('rdy');
+        setMsg('タップで あける！', '', true); cur.tReady = Math.round(performance.now() - t0);
+        dark.classList.remove('on');
+      };
+      function playOne() {
+        const r = order[idx], ti = Math.max(0, TI[r.tier] || 0), rm = reduce(), quick = fast && ti <= 1;
+        cur = { r, ti, tier: r.tier, tStart: 0 }; t0 = performance.now(); st = 'promote'; log.push(cur);
+        q('#gMany').hidden = true; glow.classList.remove('on'); rays.classList.remove('on'); cap.className = 'gcap s0'; cap.hidden = false; void cap.offsetWidth;
+        cap.classList.add('drop'); if (quick || rm) cap.classList.add('quick');
+        setMsg(order.length > 1 ? 'のこり ' + (order.length - idx) + 'こ' : '', '', false);
+        const fake = !rm && ti >= 2 && (opts.fake != null ? !!opts.fake : Math.random() < (RPG.boost.fakeRate == null ? 0.2 : RPG.boost.fakeRate)); cur.fake = fake;
+        let t = rm ? 80 : quick ? 240 : 480;
+        for (let k = 1; k <= ti; k++) {
+          if (rm) { t += 240; const kk = k; sc.at(t, () => setStage(kk)); continue; }
+          const w = quick ? 110 : 360 + 120 * (k - 1), kk = k;
+          sc.at(t, () => { cap.classList.add('here'); shake(kk); }); t += w;
+          if (k === ti && fake) { sc.at(t, () => shake(0)); t += 600; }
+          if (k === 4) { sc.at(t, () => { dark.classList.add('on'); shake(5); snd('doba'); }); t += 700; }
+          sc.at(t, () => promote(kk)); t += 120;
+        }
+        sc.at(t + (rm ? 100 : quick ? 40 : 160), toReady);
+        sc.skip = () => { if (st === 'promote') { sc.clear(); setStage(ti); toReady(); } else if (st === 'ready') openCap(); else if (st === 'open') showAll(); else if (st === 'bulkready') bulkNext(); };
+      }
+      let revealed = null;
+      function openCap() {
+        if (st !== 'ready') return; st = 'open'; const r = cur.r, ti = cur.ti, rm = reduce(), col = TC[r.tier] || TC.N; cur.tOpen = Math.round(performance.now() - t0);
+        cap.classList.remove('rdy', 'pop'); cap.classList.add('open'); setMsg('', '', false);
+        glow.style.setProperty('--gc', col); glow.classList.add('on'); if (ti >= 2) rays.classList.add('on');
+        snd(ti >= 3 ? 'ssr' : ti === 2 ? 'rare' : 'kira');
+        if (ti >= 3) flashAt(true);
+        if (ti >= 2 && !rm) { const h = confetti(ti === 4 ? 44 : ti === 3 ? 30 : 14, '50%', 330, ti === 4 ? 240 : 190, 120), w = doc.createElement('div'); w.innerHTML = h; while (w.firstChild) fx.appendChild(w.firstChild); }
+        q('#gTop').innerHTML = '<div class="gtier" style="position:absolute;left:0;right:0;top:56px">' + ttl(esc(r.tier) + '！', ti >= 4 ? 'rb big' : ti === 3 ? 'ssr big' : ti === 2 ? 'sr big' : 'r big') + '</div>';
+        sc.at(rm ? 0 : 150, () => cap.classList.add('gone'));
+        sc.at(rm ? 0 : 700, showCard);
+        sc.at(rm ? 200 : 2000, showAll);
+        sc.skip = () => { if (st === 'open') showAll(); };
+      }
+      function showCard() {
+        const r = cur.r, col = TC[r.tier] || TC.N, same = !(r.to > r.from), dup = !!r.dup;
+        const pwl = dup ? 'かさね +' + r.stack + (same ? '' : '　つよさ ' + fmt(r.from) + ' <i>▶</i><b id="gPw">' + fmt(r.from) + '</b>') : same ? 'つよさ ' + fmt(r.to) + '（そうびは そのまま）' : 'つよさ ' + fmt(r.from) + ' <i>▶</i><b id="gPw">' + fmt(r.from) + '</b>';
+        q('#gCard').innerHTML = '<div class="gcard" style="--tc:' + col + '"><div class="r1">' + rarityTag(r.tier) + (dup ? '<i class="tag dup">かさね</i>' : '<i class="tag new">NEW!</i>') + '</div><div class="im">' + itemIcon(r.item) + '</div><div class="nm">' + esc(r.name) + '</div><div class="pwl">' + pwl + '</div>' +
+          (r.over ? '<div class="sub">ランクアップ！</div>' : r.equipped ? '<div class="sub">そうびしたよ！</div>' : '') + (r.pityHit ? '<div class="sub">てんじょう ボーナス！</div>' : '') + (r.pet ? '<div class="sub">たまごに であった！</div>' : '') + '</div>';
+        const pw = q('#gPw'); if (pw) countTo(pw, r.from, r.to, 250, 800, sc);
+      }
+      function showAll() {
+        if (st === 'result' || st === 'sum') return; sc.clear(); st = 'result';
+        if (cur) { if (!q('#gCard').firstChild) showCard(); const pw = q('#gPw'); if (pw) pw.textContent = fmt(cur.r.to); cap.classList.add('gone'); cur.tReveal = Math.round(performance.now() - t0); }
+        sc.skip = null; const left = tickets(), last = idx >= order.length - 1;
+        btns.hidden = false;
+        if (order.length > 1 && !last) btns.innerHTML = '<button type="button" class="btn" id="gNext">つぎへ（のこり ' + (order.length - idx - 1) + 'こ）</button>';
+        else if (order.length > 1) btns.innerHTML = '<button type="button" class="btn" id="gSum">けっかを みる</button>';
+        else btns.innerHTML = (left > 0 ? '<button type="button" class="btn" id="gAgain">もういちど ひく <small style="font-family:var(--bf);font-size:14px">ガチャけん ×' + left + '</small></button>' : '') + '<button type="button" class="btn alt" id="gOK">とじる</button>';
+        const b = x => q(x);
+        if (b('#gNext')) b('#gNext').onclick = bulkNext; if (b('#gSum')) b('#gSum').onclick = summary;
+        if (b('#gOK')) b('#gOK').onclick = () => { sc.close(); petsAfter(); };
+        if (b('#gAgain')) b('#gAgain').onclick = () => { sc.done(); petsAfter(); if (opts.again) opts.again(); };
+      }
+      function bulkNext() {
+        if (st === 'bulkready') { idx = 0; } else idx++;
+        if (idx >= order.length) { summary(); return; }
+        q('#gCard').innerHTML = ''; q('#gTop').innerHTML = ''; btns.hidden = true; fast = idx > 0; playOne();
+      }
+      function summary() {
+        sc.clear(); st = 'sum'; sc.skip = null; const ga = q('.gall'); if (ga) ga.remove(); const best = order[order.length - 1], bt = best.tier || 'N', rest = order.slice(0, -1).reverse(), col = TC[bt] || TC.N, left = tickets();
+        const box = doc.createElement('div'); box.className = 'gsum';
+        box.innerHTML = '<div class="hd2" style="text-align:center;margin-bottom:8px">' + ttl('けっか！ ' + order.length + 'こ ゲット！') + '</div>' +
+          '<div class="gscroll"><div class="gtop2" style="--tc:' + col + '"><div class="im">' + itemIcon(best.item) + '</div><div><div>' + rarityTag(bt) + (best.dup ? '<i class="tag dup">ダブり</i>' : '<i class="tag new">NEW!</i>') + '</div><div class="nm">' + esc(best.name) + '</div>' +
+          (best.dup ? '<div class="up">かさね +' + best.stack + '</div>' : '<small>つよさ</small><div class="up">' + (best.delta > 0 ? '↑+' + fmt(best.delta) : fmt(best.pw)) + '</div>') + '</div></div>' +
+          (rest.length ? '<div class="ggrid">' + rest.map((r, i) => gachaCard(r, i)).join('') + '</div>' : '') + '</div>' +
+          '<div class="btns">' + (left > 0 ? '<button type="button" class="btn" id="gAgain2">もういちど ひく <small style="font-family:var(--bf);font-size:14px">ガチャけん ×' + left + '</small></button>' : '') + '<button type="button" class="btn alt" id="gOK2">とじる</button></div>';
+        q('.bst-col').appendChild(box);
+        box.querySelector('#gOK2').onclick = () => { sc.close(); petsAfter(); };
+        const ag = box.querySelector('#gAgain2'); if (ag) ag.onclick = () => { sc.done(); petsAfter(); if (opts.again) opts.again(); };
+        snd(TI[bt] >= 2 ? 'reward' : 'kira');
+      }
+      function bulkDrop() {
+        const shown = Math.min(order.length, 12), mini = []; for (let i = 0; i < shown; i++) mini.push('<i class="gmini" style="--cd:' + (i * 50) + 'ms"><span class="cu"></span><span class="cd"></span></i>');
+        const many = q('#gMany'); many.innerHTML = mini.join('') + (order.length > shown ? '<b class="gmore">× ' + order.length + '</b>' : ''); many.hidden = false; cap.hidden = true;
+        st = 'bulkready'; snd('decide');
+        q('#gTop').innerHTML = '<div class="gcount" id="gCnt"></div>';
+        const all = doc.createElement('button'); all.type = 'button'; all.className = 'gall'; all.textContent = 'いっきに あける'; all.onclick = () => { all.remove(); summary(); }; q('.bst-col').appendChild(all);
+        setMsg(order.length + 'こ おちてきた！', 'タップで ひとつずつ あける', true);
+        sc.skip = () => { if (st === 'bulkready') bulkNext(); };
+      }
+      q('#gLever').onclick = () => {
+        if (st !== 'lever') return;
+        let res = null; try { res = opts.pull ? opts.pull() : null; } catch (e) { res = null; }
+        if (!res || !res.length) { sc.close(); return; }
+        results = res; order = gSortAsc(res); q('#gLever').hidden = true; q('#gTix').textContent = '× ' + tickets(); snd('decide');
+        if (order.length === 1) { idx = 0; fast = !!opts.fastR; playOne(); } else bulkDrop();
+      };
+      sc.skip = null;
     } };
     enqueue(sc);
     return true;
   }
+  // 結果が先にわかっているとき（テスト・撮影）：レバーのタップで、渡した結果を使う
+  function gacha(results, opts) { opts = opts || {}; return gachaStart({ n: results.length, pull: () => results, again: opts.again, onEnd: opts.onEnd, fake: opts.fake, fastR: opts.fastR }); }
 
   // ============ 3. 宝箱 ============
   function chestTile(x, i) {
@@ -285,7 +382,7 @@
 
   // ---------- 外から呼ぶ入口 ----------
   const boost = RPG.boost = {
-    shown: {}, correct, levelUp, pet, gacha, chest,
+    shown: {}, correct, levelUp, pet, gacha, gachaStart, chest,
     // rpg-ui.js の RPG.onGain から：正解だけ派手に。そのあとにレベルアップ・ペット。まちがい・わかんないは今までの小さな表示のまま
     onGain(g, info) {
       if (!g || !info) return false;

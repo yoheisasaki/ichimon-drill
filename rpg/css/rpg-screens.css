@@ -514,3 +514,4 @@ html:has(.rw3),body:has(.rw3){overflow:hidden}
 .gc-nm{display:flex;flex-direction:column;min-width:0}.gc-nm small{color:#4a5a6a}
 .gc-new{font-style:normal;margin-left:6px;padding:1px 6px;border-radius:6px;background:#ff5a3c;color:#fff;font-weight:900;font-size:12px}.gc-new.dup{background:#2a9d5c}
 .gc-nm,.gc-nm b{color:#17243a}.gc-nm small{color:#4a5a6a}.gc-new{align-self:flex-start}.gc-top small{color:#c9d3ea}
+.gc-pity{display:flex;flex-direction:column;gap:6px;text-align:center}.gc-pity b{font-size:16px;color:#ffe9a0}.gc-pbar{height:12px;border-radius:6px;background:#0a1230;border:2px solid #3a4c96;overflow:hidden}.gc-pbar i{display:block;height:100%;background:linear-gradient(#ffe98a,#e8a020)}
