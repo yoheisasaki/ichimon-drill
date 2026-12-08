@@ -777,7 +777,19 @@ function magnetDiagram(q, before) {
     }
   }
   else if(n<=40){if(before)return '';b=rect(75,45,210,30,'#b2b8c0');for(let i=0;i<9;i++)b+='<ellipse cx="'+(90+i*22)+'" cy="60" rx="12" ry="30" fill="none" stroke="#bd7540" stroke-width="4"/>';b+=txt(180,18,'電気の向き →')+txt(180,125,'向きを逆にすると極も逆');}
-  else if(n===41){if(before)return '';b=rect(90,35,180,55,'#dceafa')+txt(180,65,'車体')+rect(15,12,35,112,'#aab3ba')+rect(310,12,35,112,'#aab3ba')+txt(70,35,'↖',25)+txt(290,35,'↗',25)+txt(70,100,'↗',25)+txt(290,100,'↖',25)+txt(180,128,'引く力と押す力で浮く');}
+  else if(n===41){
+    h=240;
+    b+=rect(10,18,42,192,'#c7cdd4')+rect(308,18,42,192,'#c7cdd4');
+    b+=txt(31,13,'壁',12)+txt(329,13,'壁',12);
+    b+='<path d="M100 120 V98 Q100 68 130 68 H230 Q260 68 260 98 V120 Q260 136 244 136 H116 Q100 136 100 120Z" fill="#e3e8f0" stroke="#718096" stroke-width="2"/>';
+    b+=rect(136,78,88,28,'#a4c9df')+txt(180,128,'車体',14);
+    b+=pole(41,33,'S',29,28)+pole(290,33,'S',29,28)+pole(41,169,'N',29,28)+pole(290,169,'N',29,28)+pole(85,112,'N',29,28)+pole(246,112,'N',29,28);
+    if(!before){
+      const force=(x1,y1,x2,y2)=>{const ang=Math.atan2(y2-y1,x2-x1)*180/Math.PI;return '<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="#27835e" stroke-width="3" fill="none"/><g transform="translate('+x2+' '+y2+') rotate('+ang+')"><path d="M-8 -5 L0 0 L-8 5" stroke="#27835e" stroke-width="3" fill="none"/></g>';};
+      b+=force(94,109,64,64)+force(266,109,296,64)+force(104,145,129,108)+force(256,145,231,108);
+      b+=txt(180,45,'上から引き上げる',14)+txt(180,180,'下から押し上げる',14)+force(180,230,180,201)+txt(218,223,'浮く',14);
+    }else b+=txt(180,224,'車体と壁の磁石（断面の模式図）',13);
+  }
   else if(n>=49){if(before)return '';for(let i=0;i<8;i++)b+='<ellipse cx="180" cy="70" rx="65" ry="14" fill="#8ebc72" stroke="#47784b" transform="rotate('+(i*45)+' 180 70)"/>';b+=txt(180,140,'葉を地面に広げるロゼット');if(n===51)return '';}
   else return '';
   return '<svg viewBox="0 0 360 '+h+'" role="img" aria-label="磁石や植物の模式図" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
