@@ -568,10 +568,10 @@ function magnetDiagram(q, before) {
       h=150;b+=needle(180,65,'right',before,45)+txt(180,133,before?'方位磁針の針':'針にもN極とS極がある',15);
     }else if(k===5){
       h=155;b+=pole(25,48,'N',100,44)+pole(125,48,'S',100,44)+needle(297,70,'left')+txt(297,121,'方位磁針',13);
-      if(!before)b+=arrow(326,268,20)+txt(180,147,'N極とS極は引き合う',15);
+      if(!before)b+=arrow(326,268,20)+txt(180,147,'針のN極は磁力線と同じ左向き',15);
     }else if(k===6){
       h=205;b+=pole(75,112,'N',105,42)+pole(180,112,'S',105,42)+needle(180,55,'right')+txt(180,17,'方位磁針',13);
-      if(!before)b+=arrow(140,220,97)+txt(180,187,'外側の磁力線はN極からS極へ',15);
+      if(!before)b+=arrow(140,220,97)+txt(180,187,'針のN極は磁力線と同じ右向き',15);
     }else if(k===7){
       h=285;
       b+='<rect x="5" y="34" width="350" height="205" rx="8" fill="#e5f3eb"/>';
@@ -594,7 +594,7 @@ function magnetDiagram(q, before) {
         if(!before)b+=txt(115,128,'S',17)+arrow(219,140,128)+txt(180,209,'穴の左の面はS極側、右はN極側',14);
       }else{
         b+=needle(180,39,'right',false,22)+needle(180,128,'left',before,23);
-        if(!before)b+=txt(113,133,'S',15)+txt(247,133,'N',15)+txt(180,210,'この形では穴の中は左向き',14);
+        if(!before)b+=txt(113,133,'S',15)+txt(247,133,'N',15)+arrow(209,151,164)+txt(180,210,'穴の中の磁力線と針のN極は左向き',13);
       }
     }
   } else if(q.id === 'ri-mag-compass-20261208-4') {
@@ -606,16 +606,21 @@ function magnetDiagram(q, before) {
       b+='<path d="M34 70 L63 60 L63 80Z" fill="#e97770"/><path d="M92 70 L63 60 L63 80Z" fill="#83b7e5"/>';
       b+=txt(43,56,'N',12)+txt(83,56,'S',12);
       b+='<path d="M92 20 H34 L44 13 M34 20 L44 27" stroke="#258b70" stroke-width="2.5" fill="none"/>';
-      b+=txt(180,147,'N極どうしはしりぞけ合う',15);
+      b+=txt(180,147,'針のN極は磁力線と同じ左向き',15);
     }
     b+=txt(63,121,'方位磁針',13);
   } else if(q.id === 'ri-mag-compass-20261208-3') {
-    h=160;
-    b+=txt(180,18,'磁力線の向き',14)+'<path d="M25 36 H335 M322 27 L335 36 L322 45" stroke="#258b70" stroke-width="2.5" fill="none"/>';
-    b+='<circle cx="180" cy="94" r="39" fill="#f4f5f6" stroke="#929ba5"/>';
-    b+='<path d="M145 94 L180 84 L180 104Z" fill="'+(before?'#b8bfc6':'#83b7e5')+'"/><path d="M215 94 L180 84 L180 104Z" fill="'+(before?'#b8bfc6':'#e97770')+'"/>';
-    b+=txt(240,100,before?'？':'N極',20);
-    if(!before)b+=txt(120,100,'S極',18)+txt(180,151,'磁力線の矢印の先はN極！',15);
+    h=230;
+    b+=txt(180,15,'棒磁石の外側の磁力線',14);
+    b+='<path d="M75 168 C12 20 348 20 285 168" fill="none" stroke="#258b70" stroke-width="2.5"/>';
+    b+='<path d="M150 57 H210 M200 50 L210 57 L200 64" stroke="#258b70" stroke-width="2.5" fill="none"/>';
+    b+=pole(75,147,'N',105,42)+pole(180,147,'S',105,42)+txt(180,205,'棒磁石',13);
+    b+='<circle cx="180" cy="87" r="26" fill="#f4f5f6" stroke="#929ba5"/>';
+    b+='<path d="M158 87 L180 79 L180 95Z" fill="'+(before?'#b8bfc6':'#83b7e5')+'"/><path d="M202 87 L180 79 L180 95Z" fill="'+(before?'#b8bfc6':'#e97770')+'"/>';
+    b+=txt(226,93,before?'？':'N極',15);
+    if(!before)b+=txt(134,93,'S極',15);
+    b+=txt(180,128,'方位磁針',13);
+    if(!before)b+=txt(180,225,'針のN極は磁力線と同じ向き',15);
   } else if(q.id === 'ri-mag-compass-20261208-2') {
     h=240;
     b+='<defs><marker id="mag-out-arrow" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6Z" fill="#258b70"/></marker></defs>';
