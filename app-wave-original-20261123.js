@@ -1361,8 +1361,8 @@ function reask(q) {
   S.queue.splice(at, 0, w);
 }
 function compassChoiceHtml(o,q) {
-  if(!(/^ri-mag-compass-20261208-(?:[4569]|1[0-3])$/.test(q.id)||q.id==='ri-mag-review-20261207-03')) return qr(o,q);
-  const dir=String(o).replace(/を向く$/,'');
+  if(!(/^ri-mag-compass-20261208-(?:[34569]|1[0-3])$/.test(q.id)||q.id==='ri-mag-review-20261207-03')) return qr(o,q);
+  const dir=q.id==='ri-mag-compass-20261208-3' ? ({'N極':'右','S極':'左','どちらでもない':'上'}[String(o)] || String(o).replace(/を向く$/,'')) : String(o).replace(/を向く$/,'');
   const angles={'右':0,'右下':45,'下':90,'左下':135,'左':180,'左上':225,'上':270,'右上':315};
   if(!Object.prototype.hasOwnProperty.call(angles,dir))return qr(o,q);
   const a=angles[dir],rad=a*Math.PI/180,dx=Math.cos(rad),dy=Math.sin(rad);
