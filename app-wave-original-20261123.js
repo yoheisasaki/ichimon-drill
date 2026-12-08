@@ -641,7 +641,12 @@ function magnetDiagram(q, before) {
     }
   } else if(q.id === MAGNET_REVIEW_FIRST_IDS[2]) {
     b = txt(60,28,'横の磁石',14) + txt(180,28,'車体',14) + txt(300,28,'横の磁石',14) + pole(31,48,'N',58,38) + pole(151,48,'N',58,38) + pole(271,48,'S',58,38);
-    if (!before) b += txt(180,122,'押す力も引く力も右向き →');
+    if (!before) {
+      h=178;
+      b+='<path d="M97 67 H142 M132 60 L142 67 L132 74 M218 67 H263 M253 60 L263 67 L253 74" fill="none" stroke="#258b70" stroke-width="2.5"/>';
+      b+=txt(95,108,'しりぞける力',13)+txt(265,108,'引きつける力',13);
+      b+=txt(180,133,'車体が進む向き',14)+'<path d="M115 151 H245 M234 143 L245 151 L234 159" fill="none" stroke="#258b70" stroke-width="3"/>';
+    }
   } else if(q.id === MAGNET_REVIEW_FIRST_IDS[3]) {
     b = bar(125,69) + rect(161,74,38,22,'#ffffff') + txt(180,92,before ? '？' : '←',17) + txt(180,54,'→',23) + txt(180,128,'中央のあな',14);
   } else if(n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
