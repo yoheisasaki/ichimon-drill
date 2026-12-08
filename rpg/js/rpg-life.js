@@ -154,7 +154,9 @@
   const FOOD_POINT_PRICE = 10;
   // 1問正解で1ポイント。不正解・スキップ・同じ解答IDの再処理は加算しない。
   function earnFoodPoint(save, receiptId) {
-    return false;   // ポイントは廃止（ガチャ券に一本化）。たまっていた分は移行時に 5pt=券1枚 に交換済み
+    // ママ用の独立したセーブだけ、正解ごとのポイントを継続する。風助のガチャ券方式は変更しない。
+    const mama = !!(root.location && (/\/mama\.html$/.test(root.location.pathname || '') || new URLSearchParams(root.location.search || '').get('mama') === '1'));
+    if (!mama) return false;
     const l=ensure(save),id=String(receiptId||'');
     if(!l||!id||l.foodPointReceipts.includes(id))return false;
     l.foodPointReceipts.push(id);
