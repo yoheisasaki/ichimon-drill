@@ -912,6 +912,7 @@ function expHtml(q) {
   if(bird!==null)return bird;
   const t = expText(q);
   const im = EXPLANATION_IMAGES[q.id];
+  const basinCompare = ["sha-20261208-12-02","sha-20261208-12-12","sha-20261208-12-15","sha-20261208-12-21","sha-20261208-12-42","sha-20261208-12-50","sha-20261208-12-52","sha-20261208-12-53","sha-20261208-12-54","sha-20261208-12-55","sha-20261208-12-57","sha-20261208-12-58","sha-20261208-12-59","sha-20261208-12-60","sha-20261208-12-76","sha-20261208-12-77","sha-20261208-12-79"].includes(q.id) ? '<figure style="margin:12px 0 4px"><img src="data/fukushima-koriyama-20261209.svg" alt="福島盆地は北、郡山盆地は南。猪苗代湖と安積疏水の位置" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"></figure>' : '';
   // 音の問題：正解・不正解のあとに「高さ」と「大きさ」を毎回見比べられる。
   // 同じ時間に並ぶ波の数は音の高さ、中央線から山・谷までの振れ幅は音の大きさ。
   const soundGuide = q.subject === '理科' && ['音の高さ', '音の大きさ', '波形の読み方'].includes(q.unit) && q.id !== 'ri-0073'
@@ -959,9 +960,9 @@ function expHtml(q) {
       '<figcaption style="font-size:12px;line-height:1.6">九谷焼の色絵皿（クリーブランド美術館／CC0）<br>'+
       '<a href="'+detailUrl+'" target="_blank" rel="noopener noreferrer">写真を大きく見る</a></figcaption></figure></div>';
   }
-  if (!t && !im && !soundGuide) return '';
+  if (!t && !im && !soundGuide && !basinCompare) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  return '<div class="exp">' + (t ? qr(t, q) : '') + fig + soundGuide + '</div>';
+  return '<div class="exp">' + (t ? qr(t, q) : '') + basinCompare + fig + soundGuide + '</div>';
 }
 // 音の波の図：答えを先に示さないものだけ問題中にも表示する。
 const QUESTION_WAVE_IMAGES = {
