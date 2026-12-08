@@ -1141,12 +1141,22 @@ function showAnswerFeedback(q, ok, skipped) {
       '新潟市':['新潟県',139.0232,37.9026], '富山市':['富山県',137.2113,36.6953],
       '山形市':['山形県',140.3633,38.2404], '福島市':['福島県',140.4676,37.7503],
       '東京':['東京都',139.6917,35.6895], '新宿区':['東京都',139.6917,35.6895],
-      '米沢市':['山形県',140.1169,37.9222]
+      '米沢市':['山形県',140.1169,37.9222],
+      '天童市':['山形県',140.3782,38.3623], '酒田市':['山形県',139.8365,38.9145],
+      '鶴岡市':['山形県',139.8267,38.7272], '新庄市':['山形県',140.3018,38.7647],
+      '会津若松市':['福島県',139.9298,37.4948], '喜多方市':['福島県',139.8747,37.6512],
+      '郡山市':['福島県',140.3597,37.4005], 'いわき市':['福島県',140.8877,37.0504],
+      '白河市':['福島県',140.2109,37.1264], '浜松市':['静岡県',137.7261,34.7109],
+      '富士市':['静岡県',138.6763,35.1614], '燕市':['新潟県',138.8822,37.6731],
+      '三条市':['新潟県',138.9616,37.6363], '氷見市':['富山県',136.9728,36.8561]
     };
     const isCapital = q.subject === '社会' && /県庁|府庁|都庁|道庁/.test(q.q);
     const isBeef = q.id === 'sha-20261208-12-38';
-    const city = isBeef ? '米沢市' : String(q.a).replace(/\{([^|{}]+)\|[^{}]+\}/g,'$1');
-    const loc = (isCapital || isBeef) && capitalLocations[city];
+    const plain = s => String(s).replace(/\{([^|{}]+)\|[^{}]+\}/g,'$1');
+    const answer = plain(q.a), question = plain(q.q);
+    const cityInQuestion = q.subject === '社会' && /[都道府県]/.test(answer) && Object.keys(capitalLocations).find(n => n.endsWith('市') && question.includes(n) && capitalLocations[n][0] === answer);
+    const city = isBeef ? '米沢市' : cityInQuestion || answer;
+    const loc = (isCapital || isBeef || cityInQuestion) && capitalLocations[city];
     if (loc) {
       const box = document.createElement('section');
       box.style.cssText = 'background:white;border-radius:12px;padding:10px;margin:12px 0;color:#222;text-align:center';
