@@ -512,6 +512,13 @@ function expText(q) {
 }
 // 図解は問題を解く前ではなく、答え合わせ後の解説だけに表示する。
 const EXPLANATION_IMAGES = {
+  'sha-20261208-12-11': {src:'data/mogami-flow-20261209.svg',alt:'最上川の流れ：米沢盆地、山形盆地、新庄盆地、庄内平野、日本海'},
+  'sha-20261208-12-48': {src:'data/mogami-flow-20261209.svg',alt:'最上川の流れ：米沢盆地、山形盆地、新庄盆地、庄内平野、日本海'},
+  'sha-20261208-12-61': {src:'data/mogami-flow-20261209.svg',alt:'最上川の流れ：米沢盆地、山形盆地、新庄盆地、庄内平野、日本海'},
+  'sha-20261208-12-62': {src:'data/mogami-flow-20261209.svg',alt:'最上川の流れ：米沢盆地、山形盆地、新庄盆地、庄内平野、日本海'},
+  'sha-20261208-12-63': {src:'data/mogami-flow-20261209.svg',alt:'最上川の流れ：米沢盆地、山形盆地、新庄盆地、庄内平野、日本海'},
+  'sha-20261208-12-68': {src:'data/mogami-flow-20261209.svg',alt:'最上川の流れ：米沢盆地、山形盆地、新庄盆地、庄内平野、日本海'},
+  'sha-20261208-12-78': {src:'data/mogami-flow-20261209.svg',alt:'最上川の流れ：米沢盆地、山形盆地、新庄盆地、庄内平野、日本海'},
   'ri-0068': { src: 'images/medaka-fins.svg', alt: 'メダカのひれ5種類の位置。むなびれ、はらびれ、せびれ、しりびれ、おびれ。合計7枚。' },
   'ri-0070': { src: 'images/pancreas-location-v2.webp', alt: '胃の後ろ側にあるすい臓と、すい液を送る十二指腸の位置図。' },
   'ri-0078': { src: 'images/sound-wave-count.svg', alt: '同じ時間に波が4個あるAと8個あるBの波形' },
