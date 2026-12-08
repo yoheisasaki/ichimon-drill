@@ -103,7 +103,7 @@ function finalSocialRound(candidates, n, previousIds) {
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 // 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
-const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-7","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-05","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-39","ri-mag-40"];
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-05","ri-mag-04","ri-mag-06","ri-mag-07","ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-review-20261207-01","ri-mag-24","ri-mag-25","ri-mag-27","ri-mag-28","ri-mag-42","ri-mag-compass-20261208-1","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-compass-20261208-2","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-7","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-review-20261207-02"];
 MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
 function magnetReviewFirst(candidates, n, previousIds) {
   if (filter !== '全部' && filter !== '理科') return [];
@@ -600,7 +600,7 @@ function magnetDiagram(q, before) {
   const compassNumber = /^ri-mag-compass-20261208-(\d+)$/.exec(q.id);
   if(compassNumber && Number(compassNumber[1])>=9) return compassOverview(Number(compassNumber[1]),before);
   const n = MAGNET_IDS.indexOf(q.id)+1;
-  if (!n && !(MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '';
+  if (!n && !(MAGNET_REVIEW_FIRST_IDS.includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '';
   const txt=(x,y,t,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="#26384a">'+t+'</text>';
   const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'" stroke="#546475"/>';
   const pole=(x,y,p,w=55,h=32)=>rect(x,y,w,h,p==='N'?'#e97770':'#83b7e5')+txt(x+w/2,y+h/2+6,p);
@@ -883,7 +883,7 @@ function magnetCompareExplanation(q){
 function expHtml(q) {
   if(q.id==='ri-mag-review-20261207-01')return '<div class="exp"><b>もしBが鉄の棒なら？</b>'+magnetRepelTrials('iron')+'<p>鉄はN極にもS極にも引きつけられるよ。どちらもくっつくね。</p><b>では、今回のBは？</b>'+magnetRepelTrials('magnet')+'<p>N極を近づけるとしりぞけ合ったね。<strong style="color:#b42318;font-size:1.18em">しりぞけ合うのは磁石の同じ極どうし。</strong> だからBは磁石だよ。</p><p><b>覚え方：</b>くっつくだけでは磁石か鉄か分からない。<strong style="color:#b42318;font-size:1.18em">しりぞけ合えば磁石だと分かる！</strong></p></div>';
   if(q.id==='ri-mag-38') return magnetCompareExplanation(q);
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+magnetHoleGuide(q)+((/^ri-mag-compass-20261208-[1-8]$/.test(q.id)||q.id==='ri-mag-review-20261207-03')?compassOverview(): '')+winterPlantPhotoHtml(q,true)+'</div>';
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+magnetHoleGuide(q)+((/^ri-mag-compass-20261208-[1-8]$/.test(q.id)||q.id==='ri-mag-review-20261207-03')?compassOverview(): '')+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
@@ -951,7 +951,7 @@ const QUESTION_WAVE_IMAGES = {
   'ri-0092': 'images/bottle-blow-water-a-b.svg'
 };
 function waveQuestionHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
   const src = QUESTION_WAVE_IMAGES[q.id];
   return src ? '<img src="' + src + '?v=20261123" alt="音の波形を考えるための図" loading="eager" style="display:block;width:100%;max-width:620px;height:auto;margin:10px auto;border-radius:8px;background:#fff">' : '';
 }
