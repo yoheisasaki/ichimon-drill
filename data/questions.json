@@ -31354,7 +31354,13 @@
       "unit": "山形・福島",
       "src": "コンパス 社会 後期第12回 p45〜48",
       "from": "ママ",
-      "added": "2026-12-08"
+      "added": "2026-12-08",
+      "photo": {
+        "file": "Dadacha-Mame.JPG",
+        "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dadacha-Mame.JPG",
+        "sourceName": "Haseyu- / Wikimedia Commons（Public domain）",
+        "label": "だだちゃ豆の実物"
+      }
     },
     {
       "q": "あんぽ柿といえば何県？",
@@ -31373,10 +31379,10 @@
       "from": "ママ",
       "added": "2026-12-08",
       "photo": {
-        "file": "あんぽ柿祭り.jpg",
-        "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E3%81%82%E3%82%93%E3%81%BD%E6%9F%BF%E7%A5%AD%E3%82%8A.jpg",
-        "sourceName": "Wikimedia Commons（撮影者・ライセンスは出典リンク）",
-        "label": "あんぽ柿祭りの参考写真"
+        "url": "https://www.maff.go.jp/j/shokusan/gi_act/register/0123/img/0123_productImg.jpg",
+        "sourceUrl": "https://www.maff.go.jp/j/shokusan/gi_act/register/0123/index.html",
+        "sourceName": "農林水産省",
+        "label": "伊達のあんぽ柿"
       }
     },
     {
@@ -31884,8 +31890,8 @@
       "photo": {
         "file": "Dadacha-Mame.JPG",
         "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dadacha-Mame.JPG",
-        "sourceName": "Wikimedia Commons（撮影者・ライセンスは出典リンク）",
-        "label": "だだちゃ豆"
+        "sourceName": "Haseyu- / Wikimedia Commons（Public domain）",
+        "label": "だだちゃ豆の実物"
       }
     },
     {
@@ -31987,7 +31993,7 @@
         "もも",
         "ぶどう"
       ],
-      "exp": "柿。",
+      "exp": "あんぽ柿は柿の皮をむき、つるして乾燥させて作るよ。福島県の伊達地方の特産品。鮮やかなオレンジ色で、中はやわらかい。",
       "id": "sha-20261208-12-43",
       "test": "placement20270123",
       "subject": "社会",
