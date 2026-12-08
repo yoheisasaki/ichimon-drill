@@ -580,6 +580,7 @@ function compassOverview(target=0, before=false) {
   return '<svg viewBox="0 0 360 300" role="img" aria-label="棒磁石のまわりの方位磁針の向き" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
 }
 function magnetDiagram(q, before) {
+  if(q.id==='ri-mag-38')return before?'<svg viewBox="0 0 320 76" style="display:block;width:100%;max-width:300px;margin:auto"><rect x="55" y="5" width="210" height="26" fill="#ecc66e" stroke="#777"/><rect x="55" y="43" width="210" height="26" fill="#8cc8aa" stroke="#777"/><text x="160" y="23" text-anchor="middle" fill="#333">A</text><text x="160" y="61" text-anchor="middle" fill="#333">B</text></svg>':'';
   if(q.id==='ri-mag-42'&&before)return '<figure style="margin:8px auto;max-width:300px;text-align:center"><img src="https://images.ctfassets.net/f1fikihmjtrp/WdDRTZXM1Omd9lRyELLkR/7d31c7b0a800159f355086ed35e1a6fd/28921-1024-M-4ww.jpg" alt="白い表面と黒い裏面のある、薄く曲げられるマグネットシート" style="display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px" referrerpolicy="no-referrer"><figcaption style="font-size:13px">マグネットシート：うすくて曲げられる磁石<br>冷蔵庫などの鉄の面にはりつくよ。<br><small>写真：BLICK Art Materials</small></figcaption></figure><figure style="margin:8px auto;max-width:300px;text-align:center"><img src="https://hi-ad.jp/html/upload/save_image/product/0531105335_66592d9fb8a6b.webp" alt="冷蔵庫に貼った水道修理のマグネット広告" style="display:block;width:100%;max-height:260px;object-fit:contain;border-radius:8px" referrerpolicy="no-referrer"><figcaption style="font-size:13px">身近な例：ポストに入っている水道修理の広告。冷蔵庫などに貼れる、うすい磁石だよ。<br><small>写真：<a href="https://hi-ad.jp/products/detail/T101800209" target="_blank" rel="noopener noreferrer">販促花子</a></small></figcaption></figure><figure style="margin:8px auto;max-width:300px;text-align:center"><img src="https://img.kurashinista.jp/get/2016/09/15/1b53b0d91d119e45d35f0b9244f2929b.jpeg?size=480&amp;v=1" alt="いろいろな形の水道修理などのマグネット広告" style="display:block;width:100%;max-height:220px;object-fit:contain;border-radius:8px" referrerpolicy="no-referrer"><figcaption style="font-size:13px">いろいろな形のマグネット広告<br><small>写真：<a href="https://kurashinista.jp/feature/detail/869" target="_blank" rel="noopener noreferrer">暮らしニスタ</a></small></figcaption></figure>';
   const compassNumber = /^ri-mag-compass-20261208-(\d+)$/.exec(q.id);
   if(compassNumber && Number(compassNumber[1])>=9) return compassOverview(Number(compassNumber[1]),before);
@@ -842,7 +843,30 @@ function magnetHoleGuide(q) {
   return svg;
 }
 
+function magnetCompareSvg(kind,result=false) {
+  const box=(x,y,w,h,a,vertical=false)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="1" fill="'+(a==='A'?'#ecc66e':'#8cc8aa')+'" stroke="#52606b"/><text x="'+(x+w/2)+'" y="'+(y+h/2+5)+'" font-size="14" text-anchor="middle" fill="#26384a">'+a+'</text>'+ (result&&a==='B'? (vertical?'<text x="'+(x+w/2)+'" y="'+(y+15)+'" fill="#b42318" font-weight="bold" text-anchor="middle">N</text><text x="'+(x+w/2)+'" y="'+(y+h-4)+'" fill="#175ba5" font-weight="bold" text-anchor="middle">S</text>':'<text x="'+(x+12)+'" y="'+(y+15)+'" fill="#b42318" font-weight="bold" text-anchor="middle">N</text><text x="'+(x+w-12)+'" y="'+(y+15)+'" fill="#175ba5" font-weight="bold" text-anchor="middle">S</text>'):'');
+  const t=(x,y,v,c='#26384a',size=13,bold=false)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" fill="'+c+'" font-size="'+size+'" font-weight="'+(bold?'bold':'normal')+'">'+v+'</text>';
+  let b='';
+  for(let j=0;j<2;j++){
+    const a=j?'B':'A', z=j?'A':'B', gap=result?0:9;
+    b+='<g transform="translate('+(j*170)+' 0)">'+t(85,15,(j+1)+'回目');
+    if(kind==='end')b+=box(7,31,78,22,a)+box(85+gap,31,78,22,z);
+    if(kind==='side')b+=box(20,27,130,24,a)+box(20,51+gap,130,24,z);
+    if(kind==='middle'){
+      const g=result?(j?17:0):9;
+      b+=box(27,27,116,24,a)+box(73,51+g,24,116,z,true);
+      if(result)b+='<circle cx="85" cy="51" r="14" fill="none" stroke="'+(j?'#2563eb':'#c24132')+'" stroke-width="2.5"/>'+t(85,195,j?'磁力が弱い':'磁力が強い',j?'#175ba5':'#b42318',20,true)+t(85,218,j?'くっつきにくい':'くっつく','#26384a',15,true);
+    }else if(result)b+=t(85,99,'くっつく','#26384a',15,true);
+    b+='</g>';
+  }
+  const h=kind==='middle'?(result?230:185):110;
+  return '<svg viewBox="0 0 340 '+h+'" role="img" aria-label="2本の棒を入れかえた図" style="display:block;width:100%;max-width:340px;height:auto;margin:5px auto;background:white;border-radius:8px">'+b+'</svg>';
+}
+function magnetCompareExplanation(q){
+  return '<div class="exp"><p>Aが鉄の棒、Bが磁石だった場合を考えよう。</p><b>① 端と端</b>'+magnetCompareSvg('end',true)+'<p>磁石の端は磁力が強い。入れかえても磁石の端と鉄の端が近づくので、どちらもくっつく。見分けられないね。</p><b>② 横に並べる</b>'+magnetCompareSvg('side',true)+'<p>横に並べると磁力の強い両端も鉄に近づく。入れかえてもくっつくので、見分けられないね。</p><b>③ 端と真ん中</b>'+magnetCompareSvg('middle',true)+'<p>1回目はBの端をAの真ん中に近づける。磁石の端は<strong style="color:#b42318;font-size:1.2em">磁力が強い</strong>から、くっつくよ。</p><p>2回目はAの端をBの真ん中に近づける。磁石の真ん中は<strong style="color:#175ba5;font-size:1.2em">磁力が弱い</strong>から、くっつきにくいよ。</p><p><b>入れかえると結果が変わるので、Bが磁石だとわかる。</b> 強く引きつけ合ったときに端を近づけた方が磁石だよ。</p></div>';
+}
 function expHtml(q) {
+  if(q.id==='ri-mag-38') return magnetCompareExplanation(q);
   if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+magnetHoleGuide(q)+((/^ri-mag-compass-20261208-[1-8]$/.test(q.id)||q.id==='ri-mag-review-20261207-03')?compassOverview(): '')+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
@@ -1371,6 +1395,8 @@ function reask(q) {
   S.queue.splice(at, 0, w);
 }
 function compassChoiceHtml(o,q) {
+  if(q.id==='ri-mag-38'){ const k=({'一方の端ともう一方の真ん中':'middle','両方の端':'end','両方の真ん中':'side','横に並べる':'side'})[o]; if(k)return '<div>'+ (k==='side'?'横に並べる':qr(o,q))+magnetCompareSvg(k)+'</div>'; }
+
   if(!(/^ri-mag-compass-20261208-(?:[34569]|1[0-3])$/.test(q.id)||q.id==='ri-mag-review-20261207-03')) return qr(o,q);
   const dir=q.id==='ri-mag-compass-20261208-3' ? ({'N極':'右','S極':'左','どちらでもない':'上'}[String(o)] || String(o).replace(/を向く$/,'')) : String(o).replace(/を向く$/,'');
   const angles={'右':0,'右下':45,'下':90,'左下':135,'左':180,'左上':225,'上':270,'右上':315};
