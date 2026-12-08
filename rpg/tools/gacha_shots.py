@@ -30,8 +30,8 @@ def make(b, w, h, rm=False):
     pg.evaluate("() => { window.__rangeOpen = false; home(); }"); pg.wait_for_timeout(300)
     return ctx, pg
 def setup(pg, tiers, tickets, fake=0):
-    pg.evaluate("([t, n, f]) => { const s = RPG.save; s.gacha.tickets = n; s.gacha.pity = 7; RPG.persist(); RPG.gachaForce = t.slice(); RPG.boost.gachaLog.length = 0; RPG.boost.fakeRate = f; RPG.go('gacha', {}); }" if False else
-                "([t, n, f]) => { const s = RPG.save; s.gacha.tickets = n; s.gacha.pity = 7; RPG.persist(); RPG.gachaForce = t.slice(); RPG.boost.gachaLog = []; RPG.boost.fakeRate = f; RPG.go('gacha', {}); }", [tiers, tickets, fake])
+    pg.evaluate("([t, n, f]) => { const s = RPG.save; s.gacha.tickets = n; s.gacha.pity = 7; RPG.persist(); RPG.gachaForce = t.slice(); RPG.boost.gachaLog.length = 0; RPG.boost.fakeRate = f; RPG.boost.hotRate = (window.__hot || 0); RPG.go('gacha', {}); }" if False else
+                "([t, n, f]) => { const s = RPG.save; s.gacha.tickets = n; s.gacha.pity = 7; RPG.persist(); RPG.gachaForce = t.slice(); RPG.boost.gachaLog = []; RPG.boost.fakeRate = f; RPG.boost.hotRate = (window.__hot || 0); RPG.go('gacha', {}); }", [tiers, tickets, fake])
     pg.wait_for_selector('#gcOne'); pg.wait_for_timeout(400)
 def shot(pg, name):
     f = os.path.join(OUT, name + '.png'); pg.screenshot(path=f); R['files'].append(name + '.png')
@@ -39,26 +39,23 @@ def tap(pg, w, h): pg.mouse.click(w // 2, h // 2 - 40)
 OVER = "() => (document.querySelector('.bst') || {}).innerHTML || ''"
 def leak(pg, label, name):
     # 演出の途中（開ける前）に、結果の名前・レア度の文字・結果カード・結果の絵が DOM にないこと
-    d = pg.evaluate("""(nm) => { const o = document.querySelector('.bst'); const h = o ? o.innerHTML : ''; const all = document.body.innerHTML;
-      return { nameInOverlay: h.includes(nm), nameInPage: all.includes(nm), card: !!document.querySelector('.bst .gcard'), tier: !!document.querySelector('.bst .gtier'), itemImg: [...document.querySelectorAll('.bst img')].filter(i => /icon_|items\\//.test(i.getAttribute('src') || '') && !/ticket/.test(i.getAttribute('src'))).length,
-        dataTier: !!document.querySelector('.bst [data-tier]'), resPanel: !!document.querySelector('#app .gc-card') }; }""", pg.evaluate("() => (RPG.boost.gachaLog.slice(-1)[0] || {r: {name: '??'}}).r.name"))
-    R['dom'][label + ':' + name] = d; chk('noleak:' + label + ':' + name, not (d['nameInOverlay'] or d['nameInPage'] or d['card'] or d['tier'] or d['itemImg'] or d['dataTier'] or d['resPanel']), d)
+    d = pg.evaluate(r"""(nm) => { const o = document.querySelector('.bst'); const h = o ? o.innerHTML : ''; const all = document.body.innerHTML;
+      return { nameInOverlay: h.includes(nm), nameInPage: all.includes(nm), card: !!document.querySelector('.bst .gcard'), tier: !!document.querySelector('.bst .gtier'), itemImg: [...document.querySelectorAll('.bst img')].filter(i => /icon_|items\//.test(i.getAttribute('src') || '') && !/ticket/.test(i.getAttribute('src'))).length,
+        dataTier: !!document.querySelector('.bst [data-tier]'), hint: /\bs[0-4]\b|glight|gLight|\bhot\b|shk\d|gpuff|grays on|gglow on/.test(o ? o.outerHTML : ''), lightStyle: /--lc|--gc|--rc/.test(o ? o.outerHTML : ''), resPanel: !!document.querySelector('#app .gc-card') }; }""", pg.evaluate("() => (RPG.boost.gachaLog.slice(-1)[0] || {r: {name: '??'}}).r.name"))
+    R['dom'][label + ':' + name] = d; chk('noleak:' + label + ':' + name, not (d['nameInOverlay'] or d['nameInPage'] or d['card'] or d['tier'] or d['itemImg'] or d['dataTier'] or d['resPanel'] or d['hint'] or d['lightStyle']), d)
 def one(pg, w, h, tag, tier):
-    ST = {'R': 1, 'SR': 2, 'SSR': 3, 'UR': 4}[tier]; lab = f'{tag}_{tier}'
+    lab = f'{tag}_{tier}'
     setup(pg, [tier], 5, 0)
     leak(pg, lab, 'before_pull'); pg.click('#gcOne'); pg.wait_for_selector('#gLever'); pg.wait_for_timeout(250); shot(pg, f'{lab}_0_lever')
-    pg.evaluate("() => { window.__t0 = performance.now(); }"); pg.click('#gLever'); pg.wait_for_timeout(90); shot(pg, f'{lab}_1_0ms')
-    leak(pg, lab, 'after_lever')
-    if ST >= 2:
-        pg.wait_for_function(f"() => document.querySelector('#gCap') && /\\bs{max(1, ST - 1)}\\b/.test(document.querySelector('#gCap').className) && document.querySelector('#gCap').className.indexOf('s0') < 0", timeout=8000); shot(pg, f'{lab}_2_midpromote'); leak(pg, lab, 'mid')
-    else:
-        pg.wait_for_timeout(420); shot(pg, f'{lab}_2_midpromote'); leak(pg, lab, 'mid')
+    pg.click('#gLever'); pg.wait_for_timeout(300); shot(pg, f'{lab}_1_machine'); leak(pg, lab, 'machine')
+    pg.wait_for_timeout(500); shot(pg, f'{lab}_2_capsule_out'); leak(pg, lab, 'out')
     pg.wait_for_function("() => document.querySelector('#gCap') && /\\brdy\\b/.test(document.querySelector('#gCap').className)", timeout=9000); pg.wait_for_timeout(200)
     shot(pg, f'{lab}_3_ready'); leak(pg, lab, 'ready')
-    ready = pg.evaluate("() => RPG.boost.gachaLog.slice(-1)[0].tReady")
-    tap(pg, w, h); pg.wait_for_timeout(900); shot(pg, f'{lab}_4_opening')
-    pg.wait_for_function("() => document.querySelector('#gBtns') && !document.querySelector('#gBtns').hidden", timeout=8000); pg.wait_for_timeout(300); shot(pg, f'{lab}_5_result')
-    lg = pg.evaluate("() => { const x = RPG.boost.gachaLog.slice(-1)[0]; return { tier: x.tier, ready: x.tReady, open: x.tOpen, reveal: x.tReveal, fake: x.fake, name: x.r.name, from: x.r.from, to: x.r.to, delta: x.r.delta }; }")
+    R['timing'][lab + '_cls'] = pg.evaluate("() => document.querySelector('#gCap').className + '|' + document.querySelector('#gMach').className")
+    tap(pg, w, h); pg.wait_for_timeout(380); shot(pg, f'{lab}_4_open_light')
+    pg.wait_for_function("() => document.querySelector('#gTop') && document.querySelector('#gTop').firstChild", timeout=9000); pg.wait_for_timeout(120); shot(pg, f'{lab}_5_tier_text')
+    pg.wait_for_function("() => document.querySelector('#gBtns') && !document.querySelector('#gBtns').hidden", timeout=9000); pg.wait_for_timeout(300); shot(pg, f'{lab}_6_result')
+    lg = pg.evaluate("() => { const x = RPG.boost.gachaLog.slice(-1)[0]; return { tier: x.tier, ready: x.tReady, open_at: x.tOpen, tier_text_after_open: x.tTier - x.tOpen, fake: x.fake, name: x.r.name, from: x.r.from, to: x.r.to }; }")
     R['timing'][lab] = lg; chk('tier_matches:' + lab, lg['tier'] == tier)
     pg.click('#gOK'); pg.wait_for_timeout(500)
     chk('result_in_page_after_close:' + lab, pg.evaluate("() => !!document.querySelector('#app .gc-card')"))
@@ -72,10 +69,10 @@ def bulk(pg, w, h, tag):
     pg.click('#gOK2'); pg.wait_for_timeout(400)
 def skipflow(pg, w, h, tag):
     lab = f'{tag}_skip'; setup(pg, ['UR'], 3, 0); pg.click('#gcOne'); pg.click('#gLever'); pg.wait_for_timeout(300)
-    tap(pg, w, h); pg.wait_for_timeout(120)   # 昇格の途中のタップ → 早送りで「開ける前」へ
+    tap(pg, w, h); pg.wait_for_timeout(100); tap(pg, w, h); pg.wait_for_timeout(120)   # 機械・落下の途中のタップ → 早送りで「開ける前」へ
     chk('skip_goes_ready:' + lab, pg.evaluate("() => /\\brdy\\b/.test(document.querySelector('#gCap').className)"))
-    leak(pg, lab, 'ready_after_skip'); tap(pg, w, h); pg.wait_for_timeout(120)
-    chk('skip_opens_card:' + lab, pg.evaluate("() => !!document.querySelector('.bst .gcard') || !!document.querySelector('.bst #gTop .gtier')"))
+    leak(pg, lab, 'ready_after_skip'); tap(pg, w, h); pg.wait_for_timeout(150)
+    chk('skip_opens:' + lab, pg.evaluate("() => /\\bopen\\b/.test(document.querySelector('#gCap').className)"))
     tap(pg, w, h); pg.wait_for_timeout(200)
     chk('skip_shows_buttons:' + lab, pg.evaluate("() => !document.querySelector('#gBtns').hidden"))
     pg.click('#gOK'); pg.wait_for_timeout(300)
@@ -91,18 +88,20 @@ with sync_playwright() as p:
                 if (w, h) == VPS[0]:   # 「止まったと見せて、もう1段」あり／なしの時間（SR・UR）
                     for tier in ('SR', 'UR'):
                         setup(pg, [tier], 3, 1); pg.click('#gcOne'); pg.click('#gLever'); pg.wait_for_function("() => document.querySelector('#gCap') && /\\brdy\\b/.test(document.querySelector('#gCap').className)", timeout=9000)
-                        R['timing'][f'{tag}_{tier}_fakeout'] = pg.evaluate("() => { const x = RPG.boost.gachaLog.slice(-1)[0]; return { tReady: x.tReady, fake: x.fake }; }"); tap(pg, w, h); pg.wait_for_timeout(300); tap(pg, w, h); pg.wait_for_timeout(300); pg.click('#gOK'); pg.wait_for_timeout(300)
+                        tap(pg, w, h); pg.wait_for_function("() => RPG.boost.gachaLog.slice(-1)[0].tTier", timeout=9000); R['timing'][f'{tag}_{tier}_fakeout'] = pg.evaluate("() => { const x = RPG.boost.gachaLog.slice(-1)[0]; return { open_to_tier: x.tTier - x.tOpen, fake: x.fake }; }"); tap(pg, w, h); pg.wait_for_timeout(300); pg.click('#gOK'); pg.wait_for_timeout(300)
                     # 2回目以降のR（短縮）
                     setup(pg, ['R', 'R'], 3, 0); pg.click('#gcOne'); pg.click('#gLever'); pg.wait_for_function("() => /\\brdy\\b/.test(document.querySelector('#gCap').className)"); tap(pg, w, h); pg.wait_for_function("() => !document.querySelector('#gBtns').hidden"); pg.click('#gAgain'); pg.click('#gLever'); pg.wait_for_function("() => /\\brdy\\b/.test(document.querySelector('#gCap').className)")
-                    R['timing'][f'{tag}_R_again'] = pg.evaluate("() => RPG.boost.gachaLog.map(x => x.tReady)"); tap(pg, w, h); pg.wait_for_timeout(300); tap(pg, w, h); pg.wait_for_timeout(300); pg.click('#gOK'); pg.wait_for_timeout(300)
+                    R['timing'][f'{tag}_R_again_ready'] = pg.evaluate("() => RPG.boost.gachaLog.map(x => x.tReady)"); tap(pg, w, h); pg.wait_for_function("() => RPG.boost.gachaLog.slice(-1)[0].tTier"); R['timing'][f'{tag}_R_again_open_to_tier'] = pg.evaluate("() => { const x = RPG.boost.gachaLog.slice(-1)[0]; return x.tTier - x.tOpen; }"); tap(pg, w, h); pg.wait_for_timeout(300); tap(pg, w, h); pg.wait_for_timeout(300); pg.click('#gOK'); pg.wait_for_timeout(300)
             finally:
                 ctx.close()
+            cl = {R['timing'][f'{tag}_{t}_cls'] for t in ('R', 'SR', 'SSR', 'UR')}; chk('same_look_before_open:' + tag, len(cl) == 1, list(cl)); rd = [R['timing'][f'{tag}_{t}']['ready'] for t in ('R', 'SR', 'SSR', 'UR')]; chk('same_ready_time:' + tag, max(rd) - min(rd) < 150, rd)
             if (w, h) == VPS[0]:   # reduced-motion：点滅・ふるえなしで色の変化だけ
                 ctx, pg = make(b, w, h, rm=True)
                 try:
                     setup(pg, ['UR'], 3, 0); pg.click('#gcOne'); pg.click('#gLever')
-                    pg.wait_for_function("() => /\\brdy\\b|\\bs4\\b/.test(document.querySelector('#gCap').className)", timeout=9000); pg.wait_for_timeout(400)
-                    chk(f'{engine}:reduced_no_shake_no_flash', pg.evaluate("() => !document.querySelector('.bst .flash') && !document.querySelector('.bst .gpuff') && !/shk\\d/.test(document.querySelector('#gCap').className)"))
+                    pg.wait_for_function("() => document.querySelector('#gCap') && /rdy|here/.test(document.querySelector('#gCap').className)", timeout=9000); pg.wait_for_timeout(300); tap(pg, w, h); pg.wait_for_timeout(250)
+                    chk(f'{engine}:reduced_no_shake_no_flash', pg.evaluate("() => !document.querySelector('.bst .flash') && !document.querySelector('.bst .gpuff') && !/shk/.test(document.querySelector('#gCap').className)"))
+                    pg.wait_for_function("() => document.querySelector('#gBtns') && !document.querySelector('#gBtns').hidden", timeout=9000)
                     shot(pg, f'{engine}_reduced_UR_ready')
                 finally:
                     ctx.close()

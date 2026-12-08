@@ -475,11 +475,11 @@
   };
   AFTER.gacha = function () {
     // レバーのタップで引く（演出の中で）。結果は演出が終わるまで画面に出さない（UI.gres は終わりに入れる）
-    const pull = n => {
+    const pull = (n, again) => {
       if (!RPG.ok) return;
       const doPull = () => { UI.gres = []; const f = RPG.gachaForce, r = C.gachaPull(save(), n, f ? { tiers: f.splice(0, n === 'all' ? f.length : n) } : null); if (!r.ok) return null; commit(); render(); return r.results; };
       const end = res => { UI.gres = res; render(); };
-      if (RPG.boost && RPG.boost.gachaStart) RPG.boost.gachaStart({ n: n === 'all' ? C.ensureGacha(save()).tickets : n, pull: doPull, onEnd: end, again: () => pull(1) });
+      if (RPG.boost && RPG.boost.gachaStart) RPG.boost.gachaStart({ n: n === 'all' ? C.ensureGacha(save()).tickets : n, pull: doPull, onEnd: end, fastR: !!again, again: () => pull(1, true) });
       else { const r = doPull(); if (r) end(r); }
     };
     const a = doc.getElementById('gcOne'), b = doc.getElementById('gcAll');

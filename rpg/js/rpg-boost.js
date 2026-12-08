@@ -201,6 +201,7 @@
   // ①レバーをタップ → どれも同じ「ふつうのカプセル」が落ちる ②ふるえて 白→青(R)→紫(SR)→金(SSR)→虹(UR) と化ける（当選レア度で止まる）
   // ③タップで開ける → レア度の文字 → 装備の絵と名前・NEW!・つよさのカウントアップ。結果は③まで DOM にも出さない（results は閉じた中だけで持つ）。
   const STAGE_SND = ['decide', 'kira', 'rare', 'uoo'];
+  const STAGE_RC = ['rgba(255,255,255,0)', 'rgba(74,163,255,.5)', 'rgba(176,98,255,.5)', 'rgba(255,190,40,.55)', 'rgba(255,125,224,.55)'];
   const STAGE_COL = ['#f6f8ff', '#4aa3ff', '#b062ff', '#ffb300', '#ff7de0'];
   function gachaCard(r, i) {
     const t = r.tier || 'N', tag = r.dup ? '<i class="tag dup">ダブり</i>' : '<i class="tag new">NEW!</i>';
@@ -209,6 +210,17 @@
       (r.over ? '<small>ランクアップ！</small>' : r.equipped ? '<small>そうびしたよ</small>' : '') + (r.pet ? '<small>たまごに であった！</small>' : '') + '</div>';
   }
   const gSortAsc = list => list.slice().sort((a, b) => (TI[a.tier] || 0) - (TI[b.tier] || 0) || (a.delta || 0) - (b.delta || 0));
+  // ガチャマシン（自作のSVG）：透明ドームにいろいろな色のカプセル・ハンドル・取り出し口
+  const GMACH = (() => {
+    const cols = ['#ff6b6b', '#4aa3ff', '#ffd54a', '#7dff7d', '#b062ff', '#ff9be6', '#5ee0ff', '#ff9a3c'], pos = [[78, 150], [112, 156], [146, 152], [172, 140], [66, 118], [100, 126], [134, 122], [166, 108], [84, 92], [118, 94], [150, 84], [96, 62], [128, 58], [112, 34]];
+    const caps = pos.map((p, i) => { const c = cols[i % cols.length], x = p[0], y = p[1], r = 17; return '<g transform="rotate(' + (i * 37 % 90 - 45) + ' ' + x + ' ' + y + ')"><path d="M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 0 1 ' + 2 * r + ' 0z" fill="' + c + '"/><path d="M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 0 0 ' + 2 * r + ' 0z" fill="#f4efe0"/><circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="rgba(0,0,0,.3)" stroke-width="2"/></g>'; }).join('');
+    return '<div class="gmach" id="gMach"><svg viewBox="0 0 240 300" width="240" height="300" aria-hidden="true"><defs><clipPath id="gdome"><circle cx="120" cy="100" r="86"/></clipPath></defs>' +
+      '<rect x="40" y="276" width="160" height="16" rx="6" fill="#7a1208"/><rect x="52" y="172" width="136" height="108" rx="14" fill="#d8281a" stroke="#7a1208" stroke-width="5"/>' +
+      '<g clip-path="url(#gdome)"><rect x="30" y="20" width="180" height="170" fill="#1a2a62" fill-opacity=".55"/>' + caps + '</g>' +
+      '<circle cx="120" cy="100" r="88" fill="#bfe6ff" fill-opacity=".18" stroke="#e8f4ff" stroke-width="5"/><path d="M62 70a68 68 0 0 1 40-38" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/>' +
+      '<rect x="92" y="240" width="56" height="30" rx="7" fill="#2a0a06" stroke="#7a1208" stroke-width="3"/>' +
+      '<g class="gh" id="gHandle"><circle cx="120" cy="207" r="22" fill="#fff3b0" stroke="#7a4a00" stroke-width="4"/><rect x="113" y="186" width="14" height="42" rx="7" fill="#ff7a5a" stroke="#7a1208" stroke-width="3"/></g></svg></div>';
+  })();
   function gachaStart(opts) {
     if (!doc || !doc.body) return false;
     opts = opts || {};
@@ -217,7 +229,7 @@
     const html = '<div class="bst-col">' +
       '<div class="gtop"><span>' + ttl('ガチャ') + '</span><div class="tk"><img class="px" src="' + BOOST + 'ticket.png" alt=""><span id="gTix">× ' + tickets() + '</span></div></div>' +
       '<div class="gstage" id="gStage"><div class="grays conic" id="gRays"></div><div class="gglow" id="gGlow"></div>' +
-      '<div class="gcap" id="gCap"><div class="cu"></div><div class="cd"></div></div><div class="gmany" id="gMany" hidden></div>' +
+      GMACH + '<div class="gcap" id="gCap"><div class="cu"></div><div class="cd"></div></div><div class="gmany" id="gMany" hidden></div>' +
       '</div><div class="gdark" id="gDark"></div><div id="gFx" style="position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:4"></div>' +
       '<div class="gmsg blink" id="gMsg">レバーを タップ！<small>' + esc(pityLine()) + '</small></div>' +
       '<button type="button" class="glever" id="gLever"><i class="kn"></i>' + (n > 1 ? n + 'こ まわす！' : 'まわす！') + '</button>' +
@@ -232,50 +244,54 @@
       const petsAfter = () => (results || []).filter(r => r.pet).forEach(r => pet(r.pet));
       const flashAt = strong => { if (reduce()) return; const f = doc.createElement('div'); f.className = 'flash' + (strong ? '' : ' sm'); f.style.setProperty('--fd', '0ms'); fx.appendChild(f); sc.at(900, () => f.remove()); };
       const puff = k => { if (reduce()) return; const p = doc.createElement('i'); p.className = 'gpuff'; p.style.setProperty('--pc', STAGE_COL[k]); q('#gStage').appendChild(p); sc.at(520, () => p.remove()); };
-      const shake = k => { cap.className = cap.className.replace(/\bshk\d\b/g, '').trim(); if (k && !reduce()) cap.classList.add('shk' + k); };
-      const setStage = k => { cap.className = cap.className.replace(/\bs\d\b/g, '').trim() + ' s' + k; cap.style.setProperty('--sc', STAGE_COL[k]); glow.style.setProperty('--gc', STAGE_COL[k]); glow.classList.toggle('on', k > 0); };
-      const promote = k => {
-        shake(0); setStage(k); cap.classList.remove('pop'); void cap.offsetWidth; if (!reduce()) cap.classList.add('pop');
-        if (k === 4) dark.classList.remove('on');
-        puff(k); flashAt(false); snd(STAGE_SND[k - 1] || 'kira');
+      const LIGHT = ['#ffffff', '#4aa3ff', '#b062ff', '#ffc62e', '#ff7de0'];
+      const setLight = k => {
+        let l = q('#gLight'); if (!l) { l = doc.createElement('div'); l.id = 'gLight'; l.className = 'glight'; q('#gStage').insertBefore(l, cap); }
+        l.style.setProperty('--lc', LIGHT[k]); l.classList.add('on'); l.classList.toggle('rb', k === 4);
+        glow.style.setProperty('--gc', STAGE_COL[k]); glow.classList.add('on'); rays.style.setProperty('--rc', STAGE_RC[k]); rays.classList.add('soft');
       };
+      const promote = k => { setLight(k); if (k === 4) dark.classList.remove('on'); puff(k); flashAt(false); snd(STAGE_SND[k - 1] || 'kira'); };
       const toReady = () => {
-        sc.clear(); st = 'ready'; shake(0); cap.classList.remove('pop'); cap.classList.add('here'); if (!reduce()) cap.classList.add('rdy');
+        sc.clear(); st = 'ready'; cap.classList.add('here'); if (!reduce()) cap.classList.add('rdy');
         setMsg('タップで あける！', '', true); cur.tReady = Math.round(performance.now() - t0);
-        dark.classList.remove('on');
       };
-      function playOne() {
-        const r = order[idx], ti = Math.max(0, TI[r.tier] || 0), rm = reduce(), quick = fast && ti <= 1;
-        cur = { r, ti, tier: r.tier, tStart: 0 }; t0 = performance.now(); st = 'promote'; log.push(cur);
-        q('#gMany').hidden = true; glow.classList.remove('on'); rays.classList.remove('on'); cap.className = 'gcap s0'; cap.hidden = false; void cap.offsetWidth;
-        cap.classList.add('drop'); if (quick || rm) cap.classList.add('quick');
+      // 開ける前：どのレア度でも同じ見た目・同じ動き（色・ふるえ・光で当たりがわからない）
+      function playOne(out) {
+        const r = order[idx], ti = Math.max(0, TI[r.tier] || 0), rm = reduce();
+        cur = { r, ti, tier: r.tier }; if (!out) t0 = performance.now(); st = 'prep'; log.push(cur);
+        q('#gMany').hidden = true; glow.classList.remove('on'); rays.classList.remove('on', 'soft'); const l0 = q('#gLight'); if (l0) l0.remove();
+        cap.className = 'gcap'; cap.hidden = false; void cap.offsetWidth;
+        cap.classList.add(out ? 'out' : 'drop'); if (fast || rm) cap.classList.add('quick');
         setMsg(order.length > 1 ? 'のこり ' + (order.length - idx) + 'こ' : '', '', false);
-        const fake = !rm && ti >= 2 && (opts.fake != null ? !!opts.fake : Math.random() < (RPG.boost.fakeRate == null ? 0.2 : RPG.boost.fakeRate)); cur.fake = fake;
-        let t = rm ? 80 : quick ? 240 : 480;
-        for (let k = 1; k <= ti; k++) {
-          if (rm) { t += 240; const kk = k; sc.at(t, () => setStage(kk)); continue; }
-          const w = quick ? 110 : 360 + 120 * (k - 1), kk = k;
-          sc.at(t, () => { cap.classList.add('here'); shake(kk); }); t += w;
-          if (k === ti && fake) { sc.at(t, () => shake(0)); t += 600; }
-          if (k === 4) { sc.at(t, () => { dark.classList.add('on'); shake(5); snd('doba'); }); t += 700; }
-          sc.at(t, () => promote(kk)); t += 120;
-        }
-        sc.at(t + (rm ? 100 : quick ? 40 : 160), toReady);
-        sc.skip = () => { if (st === 'promote') { sc.clear(); setStage(ti); toReady(); } else if (st === 'ready') openCap(); else if (st === 'open') showAll(); else if (st === 'bulkready') bulkNext(); };
+        sc.at(rm ? 80 : fast ? 290 : 600, toReady);
+        sc.skip = () => { if (st === 'prep') { sc.clear(); toReady(); } else if (st === 'ready') openCap(); else if (st === 'open') showAll(); else if (st === 'bulkready') bulkNext(); };
       }
-      let revealed = null;
+      // 開けたあと：中から光があふれ、白→青→紫→金→虹と上がって、当選レア度で止まる
       function openCap() {
-        if (st !== 'ready') return; st = 'open'; const r = cur.r, ti = cur.ti, rm = reduce(), col = TC[r.tier] || TC.N; cur.tOpen = Math.round(performance.now() - t0);
-        cap.classList.remove('rdy', 'pop'); cap.classList.add('open'); setMsg('', '', false);
-        glow.style.setProperty('--gc', col); glow.classList.add('on'); if (ti >= 2) rays.classList.add('on');
-        snd(ti >= 3 ? 'ssr' : ti === 2 ? 'rare' : 'kira');
-        if (ti >= 3) flashAt(true);
+        if (st !== 'ready') return; st = 'open'; const r = cur.r, ti = cur.ti, rm = reduce(), quick = fast && ti <= 1; cur.tOpen = Math.round(performance.now() - t0);
+        cap.classList.remove('rdy'); cap.classList.add('open'); setMsg('', '', false);
+        const fake = !rm && ti >= 2 && (opts.fake != null ? !!opts.fake : Math.random() < (RPG.boost.fakeRate == null ? 0.2 : RPG.boost.fakeRate)); cur.fake = fake;
+        sc.at(0, () => { setLight(0); snd('doba'); flashAt(false); });
+        let t = rm ? 0 : quick ? 180 : 320;
+        for (let k = 1; k <= ti; k++) {
+          const kk = k;
+          if (rm) { t += 200; sc.at(t, () => setLight(kk)); continue; }
+          t += quick ? 120 : 300 + 100 * (k - 1);
+          if (k === ti && fake) t += 400;
+          if (k === 4) { sc.at(t, () => { dark.classList.add('on'); snd('doba'); }); t += 550; }
+          sc.at(t, () => promote(kk)); t += 80;
+        }
+        t += rm ? 100 : quick ? 80 : 200;
+        sc.at(t, reveal); sc.at(t + (rm ? 0 : 380), showCard); sc.at(t + (rm ? 200 : 1500), showAll);
+        sc.skip = () => { if (st === 'open') showAll(); };
+      }
+      function reveal() {
+        if (q('#gTop').firstChild) return; const r = cur.r, ti = cur.ti, rm = reduce(); dark.classList.remove('on'); setLight(ti);
+        if (ti >= 2) rays.classList.add('on'); cur.tTier = Math.round(performance.now() - t0);
+        snd(ti >= 3 ? 'ssr' : ti === 2 ? 'rare' : 'kira'); if (ti >= 3) flashAt(true);
         if (ti >= 2 && !rm) { const h = confetti(ti === 4 ? 44 : ti === 3 ? 30 : 14, '50%', 330, ti === 4 ? 240 : 190, 120), w = doc.createElement('div'); w.innerHTML = h; while (w.firstChild) fx.appendChild(w.firstChild); }
         q('#gTop').innerHTML = '<div class="gtier" style="position:absolute;left:0;right:0;top:56px">' + ttl(esc(r.tier) + '！', ti >= 4 ? 'rb big' : ti === 3 ? 'ssr big' : ti === 2 ? 'sr big' : 'r big') + '</div>';
         sc.at(rm ? 0 : 150, () => cap.classList.add('gone'));
-        sc.at(rm ? 0 : 700, showCard);
-        sc.at(rm ? 200 : 2000, showAll);
-        sc.skip = () => { if (st === 'open') showAll(); };
       }
       function showCard() {
         const r = cur.r, col = TC[r.tier] || TC.N, same = !(r.to > r.from), dup = !!r.dup;
@@ -286,7 +302,7 @@
       }
       function showAll() {
         if (st === 'result' || st === 'sum') return; sc.clear(); st = 'result';
-        if (cur) { if (!q('#gCard').firstChild) showCard(); const pw = q('#gPw'); if (pw) pw.textContent = fmt(cur.r.to); cap.classList.add('gone'); cur.tReveal = Math.round(performance.now() - t0); }
+        if (cur) { reveal(); if (!q('#gCard').firstChild) showCard(); const pw = q('#gPw'); if (pw) pw.textContent = fmt(cur.r.to); cap.classList.add('gone'); cur.tReveal = Math.round(performance.now() - t0); }
         sc.skip = null; const left = tickets(), last = idx >= order.length - 1;
         btns.hidden = false;
         if (order.length > 1 && !last) btns.innerHTML = '<button type="button" class="btn" id="gNext">つぎへ（のこり ' + (order.length - idx - 1) + 'こ）</button>';
@@ -328,8 +344,13 @@
         if (st !== 'lever') return;
         let res = null; try { res = opts.pull ? opts.pull() : null; } catch (e) { res = null; }
         if (!res || !res.length) { sc.close(); return; }
-        results = res; order = gSortAsc(res); q('#gLever').hidden = true; q('#gTix').textContent = '× ' + tickets(); snd('decide');
-        if (order.length === 1) { idx = 0; fast = !!opts.fastR; playOne(); } else bulkDrop();
+        results = res; order = gSortAsc(res); q('#gLever').hidden = true; q('#gTix').textContent = '× ' + tickets(); snd('decide'); t0 = performance.now(); setMsg('', '', false);
+        const single = order.length === 1, rm = reduce(), qk = single && !!opts.fastR;
+        const mach = q('#gMach'), spinMs = rm ? 0 : qk ? 180 : 650; st = 'machine'; idx = 0; fast = single && !!opts.fastR; cur = { r: order[0], ti: 0, tier: '' };
+        if (!rm) { mach.classList.add('shk'); q('#gHandle').classList.add('spin'); if (qk) q('#gHandle').style.animationDuration = '180ms'; }
+        const go = () => { mach.classList.remove('shk'); if (single) { mach.classList.add('fade'); playOne(true); } else { mach.hidden = true; bulkDrop(); } };
+        sc.skip = () => { if (st !== 'machine') return; sc.clear(); mach.hidden = true; if (single) playOne(false); else bulkDrop(); };
+        sc.at(spinMs, go);
       };
       sc.skip = null;
     } };
