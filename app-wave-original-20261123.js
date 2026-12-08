@@ -969,7 +969,14 @@ function expHtml(q) {
   }
   if (!t && !im && !soundGuide && !basinCompare) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  return '<div class="exp">' + (t ? qr(t, q) : '') + placeMap + aizuPhoto + foodPhotos + basinCompare + fig + soundGuide + '</div>';
+  const haikuText = ['sha-20261208-12-34','sha-20261208-12-84','sha-20261208-12-85'].includes(q.id)
+    ? '<section style="line-height:1.85;text-align:left">'+
+      '<div style="font-size:1.2em;font-weight:750;line-height:1.9;text-align:center;margin:8px 0 16px;padding:12px;border:1px solid currentColor;border-radius:10px">'+qr('{閑さ|しずかさ}や',q)+'<br>'+qr('岩にしみ入る',q)+'<br>'+qr('{蝉|せみ}の声',q)+'</div>'+
+      '<p style="margin:10px 0"><strong>'+qr('だれが・どこで？',q)+'</strong><br>'+qr('{松尾芭蕉|まつおばしょう}が山形県の{立石寺|りっしゃくじ}（山寺）でよんだ{俳句|はいく}。',q)+'</p>'+
+      '<p style="margin:12px 0"><strong>'+qr('どんな意味？',q)+'</strong><br>'+qr('静かな山のお寺で、セミの声が岩の中にしみこんでいくように感じられた。',q)+'<br>'+qr('セミの声を聞いて、',q)+'<strong>'+qr('かえってまわりの静けさを強く感じた',q)+'</strong>'+qr('んだね。',q)+'</p>'+
+      '<p style="margin:12px 0 4px"><strong>'+qr('{季語|きご}（季節を表す言葉）',q)+'</strong><br><strong>'+qr('{蝉|せみ}＝夏',q)+'</strong></p></section>'
+    : (t ? qr(t,q) : '');
+  return '<div class="exp">' + haikuText + placeMap + aizuPhoto + foodPhotos + basinCompare + fig + soundGuide + '</div>';
 }
 // 音の波の図：答えを先に示さないものだけ問題中にも表示する。
 const QUESTION_WAVE_IMAGES = {
