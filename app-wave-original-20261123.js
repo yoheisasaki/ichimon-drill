@@ -103,7 +103,7 @@ function finalSocialRound(candidates, n, previousIds) {
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 // 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
-const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-electro-20261208-1","ri-mag-electro-20261208-2","ri-mag-39","ri-mag-electro-20261208-3","ri-mag-electro-20261208-4","ri-mag-40"];
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-7","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-electro-20261208-1","ri-mag-electro-20261208-2","ri-mag-39","ri-mag-electro-20261208-3","ri-mag-electro-20261208-4","ri-mag-40"];
 MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
 function magnetReviewFirst(candidates, n, previousIds) {
   if (filter !== '全部' && filter !== '理科') return [];
@@ -546,9 +546,44 @@ function birdCategoryHtml(q) {
     '</div>';
 }
 // 第11回：解説用のオリジナル模式図（答えは解答後に表示）
+function compassOverview(target=0, before=false) {
+  const pts=[
+    {x:39,y:140,a:180,label:'左',id:4},
+    {x:321,y:140,a:180,label:'左',id:5},
+    {x:180,y:53,a:0,label:'右',id:6},
+    {x:180,y:227,a:0,label:'右',id:9},
+    {x:67,y:69,a:-125,label:'左上',id:10},
+    {x:67,y:211,a:125,label:'左下',id:11},
+    {x:293,y:69,a:125,label:'左下',id:12},
+    {x:293,y:211,a:-125,label:'左上',id:13}
+  ];
+  const txt=(x,y,t,size=13)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" fill="#26384a" text-anchor="middle">'+t+'</text>';
+  const line=(x1,y1,x2,y2)=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="#258b70" stroke-width="1.7" fill="none"/>';
+  let b=txt(180,19,before?'図の位置に方位磁針を置く':'まとめ：置く場所と方位磁針の向き',15);
+  // Schematic closed magnetic field lines; outer paths extend around the ends.
+  for(const sign of [-1,1]){
+    for(const f of [0,1]){
+      const d=sign*(f?132:94);
+      b+='<path d="M100 140 C'+(f?-10:20)+' '+(140+d)+' '+(f?370:340)+' '+(140+d)+' 260 140" fill="none" stroke="#68a994" stroke-width="1.6"/>';
+      if(!before){const y=140+.75*d;b+=line(151,y,167,y)+'<path d="M160 '+(y-4)+' L167 '+y+' L160 '+(y+4)+'" fill="none" stroke="#258b70" stroke-width="1.6"/>';}
+    }
+  }
+  b+='<rect x="100" y="120" width="80" height="40" rx="3" fill="#e97770" stroke="#546475"/><rect x="180" y="120" width="80" height="40" rx="3" fill="#83b7e5" stroke="#546475"/>'+txt(140,145,'N極',19)+txt(220,145,'S極',19);
+  for(const p of pts){
+    if(before&&p.id!==target)continue;
+    b+='<circle cx="'+p.x+'" cy="'+p.y+'" r="21" fill="#fff" stroke="'+(p.id===target?'#258b70':'#929ba5')+'" stroke-width="'+(p.id===target?'2.5':'1.2')+'"/>';
+    if(before)b+=txt(p.x,p.y+7,'？',22);
+    else b+='<g transform="translate('+p.x+' '+p.y+') rotate('+p.a+')"><path d="M-17 0 L0 -6 L0 6Z" fill="#83b7e5"/><path d="M17 0 L0 -6 L0 6Z" fill="#e97770"/><circle r="2" fill="#546475"/></g>'+txt(p.x,p.y+(p.y<140?-27:34),p.label,12);
+  }
+  b+=txt(180,271,before?'？の方位磁針のN極はどちらを向く？':'赤＝針のN極　青＝針のS極　緑＝磁力線',12);
+  if(!before)b+=txt(180,289,'針のN極は、その場所の磁力線にそろう',13);
+  return '<svg viewBox="0 0 360 300" role="img" aria-label="棒磁石のまわりの方位磁針の向き" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px" xmlns="http://www.w3.org/2000/svg">'+b+'</svg>';
+}
 function magnetDiagram(q, before) {
+  const compassNumber = /^ri-mag-compass-20261208-(\d+)$/.exec(q.id);
+  if(compassNumber && Number(compassNumber[1])>=9) return compassOverview(Number(compassNumber[1]),before);
   const n = MAGNET_IDS.indexOf(q.id)+1;
-  if (!n && !(MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-[1-8]$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '';
+  if (!n && !(MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '';
   const txt=(x,y,t,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="#26384a">'+t+'</text>';
   const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'" stroke="#546475"/>';
   const pole=(x,y,p,w=55,h=32)=>rect(x,y,w,h,p==='N'?'#e97770':'#83b7e5')+txt(x+w/2,y+h/2+6,p);
@@ -742,7 +777,7 @@ function winterPlantPhotoHtml(q, after) {
 
 
 function expHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-[1-8]$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+((/^ri-mag-compass-20261208-[1-8]$/.test(q.id)||q.id==='ri-mag-review-20261207-03')?compassOverview(): '')+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
@@ -810,7 +845,7 @@ const QUESTION_WAVE_IMAGES = {
   'ri-0092': 'images/bottle-blow-water-a-b.svg'
 };
 function waveQuestionHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-[1-8]$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
   const src = QUESTION_WAVE_IMAGES[q.id];
   return src ? '<img src="' + src + '?v=20261123" alt="音の波形を考えるための図" loading="eager" style="display:block;width:100%;max-width:620px;height:auto;margin:10px auto;border-radius:8px;background:#fff">' : '';
 }
