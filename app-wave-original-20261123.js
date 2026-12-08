@@ -1115,7 +1115,7 @@ function showAnswerFeedback(q, ok, skipped) {
     show.disabled = true;
     const detail = document.getElementById('quiz-feedback-inner');
     if (!detail) return;
-    const explanation = expHtml(q);
+    const explanation = expHtml(q) + (q.photoAfter ? socialPhotoHtml({...q,photo:q.photoAfter}) : '');
     detail.innerHTML = '<div class="quiz-feedback-detail">'+
       '<h2 class="quiz-feedback-detail-title">'+heading+'</h2>'+
       '<div class="feedback-answer"><span>正しい答え</span><strong>'+ruby(q.a)+'</strong></div>'+
