@@ -577,6 +577,20 @@ function magnetDiagram(q, before) {
   else if(n===35){if(before)return '';b=rect(45,90,270,8,'#b3bec6')+bar(110,35)+txt(180,25,'一方向にこする →')+txt(180,128,'戻すときは磁石をはなす');}
   else if(n<=37){b=bar(125,35)+txt(135,104,'A')+txt(180,104,'B')+txt(225,104,'C');if(!before)b+=txt(180,132,'両はしが強い');}
   else if(n===38){if(before)return '';b=rect(15,20,150,22,'#aab3ba')+pole(76,43,'N',28,35)+pole(76,78,'S',28,35)+bar(230,20)+rect(270,55,28,58,'#aab3ba')+txt(90,135,'つく')+txt(285,135,'つきにくい');}
+  else if(q.id === 'ri-mag-40'){
+    h=260;
+    for(let i=0;i<2;i++){
+      const y=12+i*128;
+      b+=txt(180,y+12,i?'② 電池の向きを反対にする':'① 電流を流す',15);
+      b+='<path d="M75 '+(y+47)+' V'+(y+100)+' H285 V'+(y+47)+'" fill="none" stroke="#956b3e" stroke-width="2.5"/>';
+      b+=rect(75,y+35,210,24,'#b2b8c0');
+      for(let j=0;j<9;j++) b+='<ellipse cx="'+(94+j*21)+'" cy="'+(y+47)+'" rx="10" ry="23" fill="none" stroke="#bd7540" stroke-width="3"/>';
+      b+=rect(140,y+87,80,26,'#f2d28e')+txt(153,y+106,i?'−':'＋')+txt(207,y+106,i?'＋':'−');
+      b+=txt(i?252:108,y+105,i?'→':'←',23);
+      b+=txt(52,y+53,i?(before?'？':'S'):'N',20)+txt(308,y+53,i?(before?'？':'N'):'S',20);
+      if(!before&&i) b+=txt(180,y+124,'N極とS極が入れかわる',14);
+    }
+  }
   else if(n<=40){if(before)return '';b=rect(75,45,210,30,'#b2b8c0');for(let i=0;i<9;i++)b+='<ellipse cx="'+(90+i*22)+'" cy="60" rx="12" ry="30" fill="none" stroke="#bd7540" stroke-width="4"/>';b+=txt(180,18,'電気の向き →')+txt(180,125,'向きを逆にすると極も逆');}
   else if(n===41){if(before)return '';b=rect(90,35,180,55,'#dceafa')+txt(180,65,'車体')+rect(15,12,35,112,'#aab3ba')+rect(310,12,35,112,'#aab3ba')+txt(70,35,'↖',25)+txt(290,35,'↗',25)+txt(70,100,'↗',25)+txt(290,100,'↖',25)+txt(180,128,'引く力と押す力で浮く');}
   else if(n>=49){if(before)return '';for(let i=0;i<8;i++)b+='<ellipse cx="180" cy="70" rx="65" ry="14" fill="#8ebc72" stroke="#47784b" transform="rotate('+(i*45)+' 180 70)"/>';b+=txt(180,140,'葉を地面に広げるロゼット');if(n===51)return '';}
