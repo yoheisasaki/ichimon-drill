@@ -712,6 +712,19 @@ function magnetDiagram(q, before) {
       b+=txt(180,y+119,k?(before?'小さな磁石はどうなる？':'同じ方向にそろう！'):'小さな磁石の向きはばらばら',14);
     }
   }
+  else if(n===22){
+    h=166;
+    for(let k=0;k<2;k++){
+      const left=8+k*176;
+      b+=txt(left+80,20,k?'B':'A',18)+rect(left,32,160,105,'#eef1f5');
+      for(let i=0;i<12;i++){
+        const x=left+22+i%4*39,y=50+Math.floor(i/4)*34;
+        const angle=k?0:[45,180,-60,90,150,0,80,-100,180,50,-45,90][i];
+        b+='<g transform="translate('+x+' '+y+') rotate('+angle+')"><rect x="-14" y="-6" width="14" height="12" fill="#e97770"/><rect x="0" y="-6" width="14" height="12" fill="#83b7e5"/>'+txt(-7,3,'N',9)+txt(7,3,'S',9)+'</g>';
+      }
+      if(!before)b+=txt(left+80,155,k?'向きがそろう：磁石':'向きがばらばら',13);
+    }
+  }
   else if(n>0&&n<=26){if(before)return '';for(let k=0;k<2;k++){b+=rect(10+k*190,12,150,92,'#ffffff');for(let i=0;i<9;i++){const x=35+k*190+i%3*49,y=29+Math.floor(i/3)*30; b+='<g transform="translate('+x+' '+y+') rotate('+(k?0:[40,90,150,-30,180,65,-80,120,20][i])+')">'+pole(-16,-7,'N',16,14)+pole(0,-7,'S',16,14)+'</g>';}}b+=txt(85,128,'ばらばら：弱い')+txt(275,128,'そろう：強い')+txt(180,65,'⇄',20);}
   else if((n>0&&n<=28)||n===42){if(before)return '';for(let i=0;i<6;i++)b+=pole(30+i*50,35,i%2?'S':'N',50,50);b+=txt(180,120,'N極とS極が交互に並ぶ');}
   else if(n>0&&n<=34){if(before)return '';b='<circle cx="180" cy="72" r="59" fill="#bce2ed" stroke="#52768b"/>'+pole(161,28,'S',38,40)+pole(161,68,'N',38,40)+txt(75,29,'北極')+txt(285,118,'南極')+txt(180,12,'北')+txt(180,142,'南');}
