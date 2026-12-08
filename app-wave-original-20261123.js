@@ -103,7 +103,7 @@ function finalSocialRound(candidates, n, previousIds) {
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 // 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
-const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-review-20261207-03"];
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-review-20261207-03","ri-mag-electro-20261208-1","ri-mag-electro-20261208-2","ri-mag-39","ri-mag-electro-20261208-3","ri-mag-electro-20261208-4","ri-mag-40"];
 MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
 function magnetReviewFirst(candidates, n, previousIds) {
   if (filter !== '全部' && filter !== '理科') return [];
@@ -548,7 +548,7 @@ function birdCategoryHtml(q) {
 // 第11回：解説用のオリジナル模式図（答えは解答後に表示）
 function magnetDiagram(q, before) {
   const n = MAGNET_IDS.indexOf(q.id)+1;
-  if (!n && !(MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || /^ri-mag-compass-20261208-[1-8]$/.test(q.id))) return '';
+  if (!n && !(MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-[1-8]$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '';
   const txt=(x,y,t,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="#26384a">'+t+'</text>';
   const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'" stroke="#546475"/>';
   const pole=(x,y,p,w=55,h=32)=>rect(x,y,w,h,p==='N'?'#e97770':'#83b7e5')+txt(x+w/2,y+h/2+6,p);
@@ -640,17 +640,21 @@ function magnetDiagram(q, before) {
       if(!before)b+=txt(275,y+46,'N極',13);
     }
   } else if(q.id === MAGNET_REVIEW_FIRST_IDS[2]) {
-    b = txt(60,28,'横の磁石',14) + txt(180,28,'車体',14) + txt(300,28,'横の磁石',14) + pole(31,48,'N',58,38) + pole(151,48,'N',58,38) + pole(271,48,'S',58,38);
-    if (!before) {
-      h=178;
-      b+='<path d="M97 67 H142 M132 60 L142 67 L132 74 M218 67 H263 M253 60 L263 67 L253 74" fill="none" stroke="#258b70" stroke-width="2.5"/>';
-      b+=txt(95,108,'しりぞける力',13)+txt(265,108,'引きつける力',13);
-      b+=txt(180,133,'車体が進む向き',14)+'<path d="M115 151 H245 M234 143 L245 151 L234 159" fill="none" stroke="#258b70" stroke-width="3"/>';
+    const ar=(x,y,len=60)=>'<path d="M'+x+' '+y+' H'+(x+len)+' M'+(x+len-10)+' '+(y-7)+' L'+(x+len)+' '+y+' L'+(x+len-10)+' '+(y+7)+'" stroke="#258b70" stroke-width="3" fill="none"/>';
+    if(before){
+      b=txt(60,28,'左の磁石',14)+txt(180,28,'車体',14)+txt(300,28,'右の磁石',14)+pole(31,48,'N',58,38)+pole(151,48,'N',58,38)+pole(271,48,'S',58,38)+txt(180,122,'車体はどちらへ進む？');
+    }else{
+      h=390;
+      b+=txt(180,20,'① 左の磁石だけを見る',15)+pole(30,42,'N',65,34)+pole(150,42,'N',65,34)+txt(182,37,'車体',12)+ar(220,59,76)+txt(180,102,'N極どうし：車体は右に押される',14);
+      b+='<path d="M15 120 H345" stroke="#cbd5e1"/>';
+      b+=txt(180,143,'② 右の磁石だけを見る',15)+pole(100,165,'N',65,34)+pole(265,165,'S',65,34)+txt(132,160,'車体',12)+ar(170,182,85)+txt(180,225,'N極とS極：車体は右に引かれる',14);
+      b+='<path d="M15 242 H345" stroke="#cbd5e1"/>';
+      b+=txt(180,264,'③ 2つの力を合わせる',15)+pole(25,286,'N',60,34)+pole(150,286,'N',60,34)+pole(275,286,'S',60,34)+txt(180,281,'車体',12)+ar(180,343,100)+txt(180,378,'車体は右へ進む！',16);
     }
   } else if(q.id === MAGNET_REVIEW_FIRST_IDS[3]) {
     b = bar(125,69) + rect(161,74,38,22,'#ffffff') + txt(180,92,before ? '？' : '←',17) + txt(180,54,'→',23) + txt(180,128,'中央のあな',14);
-  } else if(n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
-  else if(n<=21){if(before && (n<18||n>20))return '';const p=n===20?'S':'N',k=n===18?'S':p;b=bar(12,40,p==='N'?'S':'N')+bar(238,40,k)+txt(180,66,before?'？':p===k?'←　→':'→　←',24);if(!before)b+=txt(180,116,p===k?'同じ極：反発':'ちがう極：引き合う');}
+  } else if(n>0&&n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
+  else if(n>0&&n<=21){if(before && (n<18||n>20))return '';const p=n===20?'S':'N',k=n===18?'S':p;b=bar(12,40,p==='N'?'S':'N')+bar(238,40,k)+txt(180,66,before?'？':p===k?'←　→':'→　←',24);if(!before)b+=txt(180,116,p===k?'同じ極：反発':'ちがう極：引き合う');}
   else if(q.id === 'ri-mag-24'){
     h=260;
     for(let k=0;k<2;k++){
@@ -668,24 +672,39 @@ function magnetDiagram(q, before) {
       b+=txt(180,y+119,k?(before?'小さな磁石はどうなる？':'同じ方向にそろう！'):'小さな磁石の向きはばらばら',14);
     }
   }
-  else if(n<=26){if(before)return '';for(let k=0;k<2;k++){b+=rect(10+k*190,12,150,92,'#ffffff');for(let i=0;i<9;i++){const x=35+k*190+i%3*49,y=29+Math.floor(i/3)*30; b+='<g transform="translate('+x+' '+y+') rotate('+(k?0:[40,90,150,-30,180,65,-80,120,20][i])+')">'+pole(-16,-7,'N',16,14)+pole(0,-7,'S',16,14)+'</g>';}}b+=txt(85,128,'ばらばら：弱い')+txt(275,128,'そろう：強い')+txt(180,65,'⇄',20);}
-  else if(n<=28||n===42){if(before)return '';for(let i=0;i<6;i++)b+=pole(30+i*50,35,i%2?'S':'N',50,50);b+=txt(180,120,'N極とS極が交互に並ぶ');}
-  else if(n<=34){if(before)return '';b='<circle cx="180" cy="72" r="59" fill="#bce2ed" stroke="#52768b"/>'+pole(161,28,'S',38,40)+pole(161,68,'N',38,40)+txt(75,29,'北極')+txt(285,118,'南極')+txt(180,12,'北')+txt(180,142,'南');}
+  else if(n>0&&n<=26){if(before)return '';for(let k=0;k<2;k++){b+=rect(10+k*190,12,150,92,'#ffffff');for(let i=0;i<9;i++){const x=35+k*190+i%3*49,y=29+Math.floor(i/3)*30; b+='<g transform="translate('+x+' '+y+') rotate('+(k?0:[40,90,150,-30,180,65,-80,120,20][i])+')">'+pole(-16,-7,'N',16,14)+pole(0,-7,'S',16,14)+'</g>';}}b+=txt(85,128,'ばらばら：弱い')+txt(275,128,'そろう：強い')+txt(180,65,'⇄',20);}
+  else if((n>0&&n<=28)||n===42){if(before)return '';for(let i=0;i<6;i++)b+=pole(30+i*50,35,i%2?'S':'N',50,50);b+=txt(180,120,'N極とS極が交互に並ぶ');}
+  else if(n>0&&n<=34){if(before)return '';b='<circle cx="180" cy="72" r="59" fill="#bce2ed" stroke="#52768b"/>'+pole(161,28,'S',38,40)+pole(161,68,'N',38,40)+txt(75,29,'北極')+txt(285,118,'南極')+txt(180,12,'北')+txt(180,142,'南');}
   else if(n===35){if(before)return '';b=rect(45,90,270,8,'#b3bec6')+bar(110,35)+txt(180,25,'一方向にこする →')+txt(180,128,'戻すときは磁石をはなす');}
-  else if(n<=37){b=bar(125,35)+txt(135,104,'A')+txt(180,104,'B')+txt(225,104,'C');if(!before)b+=txt(180,132,'両はしが強い');}
+  else if(n>0&&n<=37){b=bar(125,35)+txt(135,104,'A')+txt(180,104,'B')+txt(225,104,'C');if(!before)b+=txt(180,132,'両はしが強い');}
   else if(n===38){if(before)return '';b=rect(15,20,150,22,'#aab3ba')+pole(76,43,'N',28,35)+pole(76,78,'S',28,35)+bar(230,20)+rect(270,55,28,58,'#aab3ba')+txt(90,135,'つく')+txt(285,135,'つきにくい');}
-  else if(q.id === 'ri-mag-40'){
-    h=260;
-    for(let i=0;i<2;i++){
-      const y=12+i*128;
-      b+=txt(180,y+12,i?'② 電池の向きを反対にする':'① 電流を流す',15);
-      b+='<path d="M75 '+(y+47)+' V'+(y+100)+' H285 V'+(y+47)+'" fill="none" stroke="#956b3e" stroke-width="2.5"/>';
-      b+=rect(75,y+35,210,24,'#b2b8c0');
-      for(let j=0;j<9;j++) b+='<ellipse cx="'+(94+j*21)+'" cy="'+(y+47)+'" rx="10" ry="23" fill="none" stroke="#bd7540" stroke-width="3"/>';
-      b+=rect(140,y+87,80,26,'#f2d28e')+txt(153,y+106,i?'−':'＋')+txt(207,y+106,i?'＋':'−');
-      b+=txt(i?252:108,y+105,i?'→':'←',23);
-      b+=txt(52,y+53,i?(before?'？':'S'):'N',20)+txt(308,y+53,i?(before?'？':'N'):'S',20);
-      if(!before&&i) b+=txt(180,y+124,'N極とS極が入れかわる',14);
+  else if(q.id === 'ri-mag-40'||q.id==='ri-mag-39'||/^ri-mag-electro-20261208-[1-4]$/.test(q.id)){
+    const k=q.id==='ri-mag-40'?6:q.id==='ri-mag-39'?3:Number(q.id.slice(-1))+(q.id.endsWith('-3')||q.id.endsWith('-4')?1:0);
+    const circuit=(y,rev,off,showPoles,unknown)=>{
+      let z='<path d="M65 '+(y+48)+' V'+(y+106)+' H140 M220 '+(y+106)+' H295 V'+(y+48)+'" fill="none" stroke="#956b3e" stroke-width="2.5"/>';
+      z+=rect(75,y+34,210,28,'#b2b8c0');
+      for(let j=0;j<9;j++)z+='<ellipse cx="'+(95+j*21)+'" cy="'+(y+48)+'" rx="11" ry="24" fill="none" stroke="#bd7540" stroke-width="3"/>';
+      z+=rect(140,y+93,80,26,'#f2d28e')+txt(154,y+111,rev?'−':'＋')+txt(206,y+111,rev?'＋':'−');
+      if(off){z+='<rect x="85" y="'+(y+99)+'" width="30" height="13" fill="white"/><path d="M85 '+(y+106)+' L112 '+(y+90)+'" stroke="#956b3e" stroke-width="2.5"/>';z+=txt(100,y+86,'切',12);}
+      else if(!unknown)z+=txt(rev?256:105,y+104,rev?'→':'←',22);
+      if(unknown)z+=txt(180,y+141,'？',20);
+      if(showPoles)z+=txt(51,y+53,rev?'S':'N',20)+txt(309,y+53,rev?'N':'S',20);
+      return z;
+    };
+    if(k===1){
+      h=145;b+=rect(75,44,210,28,'#b2b8c0');
+      for(let j=0;j<9;j++)b+='<ellipse cx="'+(95+j*21)+'" cy="58" rx="11" ry="27" fill="none" stroke="#bd7540" stroke-width="3"/>';
+      b+=txt(180,20,'鉄の棒に導線を巻く',15)+txt(180,120,before?'巻いた導線の名前は？':'コイル',18);
+    }else if(k===2||k===3){
+      h=175;b+=txt(180,17,'コイルに電流を流す',15)+circuit(10,false,false,!before,false)+txt(180,166,before?'どうなる？':k===2?'鉄が磁石の性質を持つ':'これが電磁石',15);
+    }else if(k===4){
+      h=320;b+=txt(180,17,'① 電流を流す',15)+circuit(10,false,false,true,false)+txt(180,173,'② 電流を止める',15)+circuit(165,false,true,false,false)+txt(180,315,before?'磁力はどうなる？':'磁力はほとんどなくなる',15);
+    }else{
+      h=330;
+      b+=txt(180,17,'① 電流を流す',15)+circuit(10,false,false,k===6,false);
+      b+=txt(180,173,'② 電池の向きを反対にする',15)+circuit(165,true,false,k===6&&!before,k===5&&before);
+      if(k===6&&before)b+=txt(51,218,'？',20)+txt(309,218,'？',20);
+      b+=txt(180,323,before?(k===5?'電流の向きは？':'N極とS極はどうなる？'):(k===5?'電流の向きが反対になる':'N極とS極が入れかわる！'),15);
     }
   }
   else if(n<=40){if(before)return '';b=rect(75,45,210,30,'#b2b8c0');for(let i=0;i<9;i++)b+='<ellipse cx="'+(90+i*22)+'" cy="60" rx="12" ry="30" fill="none" stroke="#bd7540" stroke-width="4"/>';b+=txt(180,18,'電気の向き →')+txt(180,125,'向きを逆にすると極も逆');}
@@ -718,7 +737,7 @@ function winterPlantPhotoHtml(q, after) {
 
 
 function expHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || /^ri-mag-compass-20261208-[1-8]$/.test(q.id))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-[1-8]$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
@@ -786,7 +805,7 @@ const QUESTION_WAVE_IMAGES = {
   'ri-0092': 'images/bottle-blow-water-a-b.svg'
 };
 function waveQuestionHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || /^ri-mag-compass-20261208-[1-8]$/.test(q.id))) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-[1-8]$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
   const src = QUESTION_WAVE_IMAGES[q.id];
   return src ? '<img src="' + src + '?v=20261123" alt="音の波形を考えるための図" loading="eager" style="display:block;width:100%;max-width:620px;height:auto;margin:10px auto;border-radius:8px;background:#fff">' : '';
 }
