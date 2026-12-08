@@ -712,36 +712,33 @@ function magnetDiagram(q, before) {
       b+=txt(180,y+119,k?(before?'小さな磁石はどうなる？':'同じ方向にそろう！'):'小さな磁石の向きはばらばら',14);
     }
   }
-  else if(n>=22&&n<=26){
-    const domains=(left,top,aligned)=>{
-      let z=rect(left,top,160,105,'#eef1f5');
-      for(let i=0;i<12;i++){
-        const x=left+22+i%4*39,y=top+18+Math.floor(i/4)*34;
-        const angle=aligned?0:[45,180,-60,90,150,0,80,-100,180,50,-45,90][i];
-        z+='<g transform="translate('+x+' '+y+') rotate('+angle+')"><rect x="-14" y="-6" width="14" height="12" fill="#e97770"/><rect x="0" y="-6" width="14" height="12" fill="#83b7e5"/>'+txt(-7,3,'N',9)+txt(7,3,'S',9)+'</g>';
+  else if(n===24||n===25){
+    const making=n===24;
+    if(before){
+      h=125;
+      if(making){
+        b+=txt(48,20,'強い磁石',13)+txt(312,20,'強い磁石',13);
+        b+=pole(4,37,'S',44,48)+pole(48,37,'N',44,48)+rect(92,37,176,48,'#bdc4cc')+txt(180,66,'鉄',20)+pole(268,37,'S',44,48)+pole(312,37,'N',44,48);
+      }else{
+        b+=pole(100,13,'N',80,36)+pole(180,13,'S',80,36);
+        for(const x of [132,180,228])b+='<path d="M'+x+' 94 q-12 -9 0 -18 q12 -9 0 -18" stroke="#df8b35" stroke-width="3" fill="none" stroke-linecap="round"/>';
+        b+=txt(180,115,'十分に熱する',15);
       }
-      return z;
-    };
-    if(n===22||n===26){
-      h=183;
-      for(let k=0;k<2;k++){
-        const left=8+k*176,aligned=n===22?k===1:k===0;
-        b+=txt(left+80,20,k?'B':'A',18)+domains(left,32,aligned);
-        if(!before)b+=txt(left+80,155,aligned?'向きがそろう':'向きがばらばら',13)+txt(left+80,175,aligned?'全体が磁石':'磁力が打ち消し合う',12);
-      }
-    }else if(n===23){
-      h=175;
-      b+=domains(100,28,false)+txt(180,18,'鉄などの中の小さな磁石',14)+txt(180,155,before?'全体の磁力は？':'磁力がおたがいに打ち消し合う',14);
-    }else if(n===24){
-      h=before?178:330;
-      b+=txt(180,17,'強い磁石ではさむ',15)+domains(100,32,false)+pole(20,62,'S',35,40)+pole(55,62,'N',35,40)+pole(270,62,'S',35,40)+pole(305,62,'N',35,40);
-      b+=txt(180,154,before?'小さな磁石の向きはどうなる？':'向きがそろう ↓',14);
-      if(!before)b+=domains(100,182,true)+txt(180,310,'全体が磁石としてはたらく',14);
     }else{
-      h=before?180:330;
-      b+=txt(180,17,'熱する前の磁石',15)+domains(100,30,true)+txt(180,154,'十分に熱する ↓',14);
-      if(before)b+=txt(180,175,'全体の磁力は？',14);
-      else b+=domains(100,182,false)+txt(180,310,'向きがばらばらになり磁力がなくなる',14);
+      h=222;
+      b+=txt(180,18,'磁石の仕組みを表したモデル図',15);
+      for(let k=0;k<2;k++){
+        const left=8+k*190,aligned=making?k===1:k===0;
+        b+=txt(left+82,40,making?(k?'はさんだ後':'はさむ前'):(k?'熱した後':'熱する前'),14)+rect(left,49,154,100,'#eef1f5');
+        for(let i=0;i<12;i++){
+          const x=left+20+i%4*38,y=68+Math.floor(i/4)*30;
+          const angle=aligned?(making?0:180):[0,180,90,270,45,225,135,315,0,180,90,270][i];
+          b+='<g transform="translate('+x+' '+y+') rotate('+angle+')"><rect x="-14" y="-6" width="14" height="12" fill="#83b7e5"/><rect x="0" y="-6" width="14" height="12" fill="#e97770"/>'+txt(-7,3,'S',9)+txt(7,3,'N',9)+'</g>';
+        }
+        b+=txt(left+77,168,aligned?'向きがそろう':'向きがばらばら',13)+txt(left+77,186,aligned?'磁力がある':'全体の磁力がない',13);
+      }
+      b+='<path d="M166 99 H194 M187 93 L194 99 L187 105" stroke="#956b3e" stroke-width="2.5" fill="none"/>';
+      b+=txt(180,85,making?'':'加熱',11)+txt(180,209,'※実際に小さな棒磁石が入っているわけではないよ',12);
     }
   }
   else if((n>0&&n<=28)||n===42){if(before)return '';for(let i=0;i<6;i++)b+=pole(30+i*50,35,i%2?'S':'N',50,50);b+=txt(180,120,'N極とS極が交互に並ぶ');}
