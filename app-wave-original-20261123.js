@@ -103,7 +103,7 @@ function finalSocialRound(candidates, n, previousIds) {
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 // 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
-const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-7","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-39","ri-mag-40"];
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-7","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-39","ri-mag-40"];
 MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
 function magnetReviewFirst(candidates, n, previousIds) {
   if (filter !== '全部' && filter !== '理科') return [];
@@ -789,8 +789,33 @@ function winterPlantPhotoHtml(q, after) {
 }
 
 
+function magnetHoleGuide(q) {
+  if (!['ri-mag-compass-20261208-2','ri-mag-compass-20261208-7','ri-mag-compass-20261208-8','ri-mag-review-20261207-03'].includes(q.id)) return '';
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 330" role="img" aria-label="磁石の外側はNからS、内側はSからN。穴の左面はS、右面はN" style="display:block;width:100%;max-width:520px;height:auto;margin:10px auto;background:white;border-radius:10px">'+
+    '<g font-family="sans-serif" fill="#26384a" text-anchor="middle">'+
+    '<text x="180" y="20" font-size="15" font-weight="bold">① 穴を開ける前</text>'+
+    '<path d="M65 83 C12 8 348 8 295 83 M65 83 C12 158 348 158 295 83" fill="none" stroke="#258b70" stroke-width="2"/>'+
+    '<path d="M170 27 H190 L183 22 M190 27 L183 32 M170 139 H190 L183 134 M190 139 L183 144" fill="none" stroke="#258b70" stroke-width="2"/>'+
+    '<rect x="65" y="61" width="115" height="44" fill="#e97770" stroke="#546475"/><rect x="180" y="61" width="115" height="44" fill="#83b7e5" stroke="#546475"/>'+
+    '<text x="83" y="88" font-size="20">N</text><text x="277" y="88" font-size="20">S</text>'+
+    '<path d="M249 83 H110 L120 76 M110 83 L120 90" stroke="#26384a" stroke-width="2.5" fill="none"/>'+
+    '<text x="180" y="55" font-size="12">外側：N → S</text><text x="180" y="121" font-size="12">内部：S → N</text>'+
+    '<text x="180" y="166" font-size="15" font-weight="bold">② 穴を開けた後</text>'+
+    '<path d="M65 182 H295 V274 H65 Z M130 207 H230 V249 H130 Z" fill="#d6d9dd" fill-rule="evenodd" stroke="#546475"/>'+
+    '<path d="M65 182 V274 M230 207 V249" stroke="#d8534c" stroke-width="5"/><path d="M295 182 V274 M130 207 V249" stroke="#377eb8" stroke-width="5"/>'+
+    '<text x="49" y="234" font-size="18" fill="#b93832">N</text><text x="311" y="234" font-size="18" fill="#266aa1">S</text>'+
+    '<text x="115" y="234" font-size="17" fill="#266aa1">S</text><text x="245" y="234" font-size="17" fill="#b93832">N</text>'+
+    '<path d="M265 194 H95 L104 188 M95 194 L104 200 M265 262 H95 L104 256 M95 262 L104 268" fill="none" stroke="#26384a" stroke-width="2.2"/>'+
+    '<path d="M218 228 H142 L151 222 M142 228 L151 234" fill="none" stroke="#258b70" stroke-width="2.5"/>'+
+    '<text x="180" y="219" font-size="11">穴（空間）</text>'+
+    '<text x="180" y="293" font-size="13">磁石の材料の中：S → N の向きは同じ</text>'+
+    '<text x="180" y="312" font-size="13">穴の中：右のN極側 → 左のS極側</text>'+
+    '</g></svg>';
+  return svg;
+}
+
 function expHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+((/^ri-mag-compass-20261208-[1-8]$/.test(q.id)||q.id==='ri-mag-review-20261207-03')?compassOverview(): '')+winterPlantPhotoHtml(q,true)+'</div>';
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || (/^ri-mag-compass-20261208-(?:[1-9]|1[0-3])$/.test(q.id) || /^ri-mag-electro-20261208-[1-4]$/.test(q.id)))) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+magnetHoleGuide(q)+((/^ri-mag-compass-20261208-[1-8]$/.test(q.id)||q.id==='ri-mag-review-20261207-03')?compassOverview(): '')+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
