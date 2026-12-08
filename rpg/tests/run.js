@@ -295,6 +295,36 @@ t('正答率30%でも成長が止まらず第1章に到達する', () => simRows
 t('100%でも第1章は人為的に止めない（ボスは2冒険以内でも、通常敵は1つずつ）', () => simRows[1].forEach(r => ok(r.ch1Adv >= 25, String(r.ch1Adv))));
 t('第1章の初期資金：全正解でも通常装備ランクIII まで買い切れず、貧窮もしない', () => simRows[0.6].forEach(r => ok(r.final.coins >= 0)));
 
+// ===== ガチャの新しい排出（固定確率・強さの帯・天井） =====
+const MT = require('../js/rpg-meta.js'), fsG = require('fs'), saveOf = n => MT.ensure(C.migrateSave(JSON.parse(fsG.readFileSync(require('path').join(__dirname, 'saves', n + '.json'), 'utf8'))));
+const oneShot = (name, tier, k) => { const s = name ? saveOf(name) : MT.ensure(C.newSave(0)); s.created = k; s.gacha.tickets = 1; s.gacha.pity = 0; s.gacha.pulls = 0; return C.gachaPull(s, 1, { tiers: [tier] }).results[0]; };
+t('ガチャ：レア度は固定確率（R62・SR27・SSR9・UR2）。1万回で±1.5pt', () => {
+  const s = MT.ensure(C.newSave(0)); s.gacha.tickets = 10000; const r = C.gachaPull(s, 'all').results, n = {}; r.forEach(x => { n[x.tier] = (n[x.tier] || 0) + 1; });
+  eq(r.length, 10000); ok(!n.N, 'Nは出ない'); [['R', 62], ['SR', 27], ['SSR', 9], ['UR', 2]].forEach(([k, p]) => ok(Math.abs((n[k] || 0) / 100 - p) <= 1.5, k + ' ' + (n[k] || 0) / 100 + '%'));
+});
+t('ガチャ：SSR・URは必ず今の最強より強くなる（かさね込みの最強を超える）。強さの帯：SSR 約1.3〜1.5倍・UR 約1.8〜2.2倍・Rはほぼ横ばい（序盤は通常装備より少し上）', () => {
+  ['day14', 'ch1end'].forEach(n => {
+    const m = { R: [], SR: [], SSR: [], UR: [] };
+    for (let k = 1; k <= 60; k++) ['R', 'SR', 'SSR', 'UR'].forEach(t2 => { const x = oneShot(n, t2, k); if (t2 === 'SSR' || t2 === 'UR') ok(x.delta > 0 && x.to > x.from, n + ' ' + t2 + ' ' + x.name + ' ' + x.from + '→' + x.to); if (x.from > 0) m[t2].push(x.to / x.from); });
+    const av = a => a.reduce((p, q) => p + q, 0) / a.length;
+    ok(av(m.R) <= 1.3, n + ' R ' + av(m.R)); ok(av(m.SR) >= 1.0 && av(m.SR) <= 1.6, n + ' SR ' + av(m.SR)); ok(av(m.SSR) >= 1.3 && av(m.SSR) <= 2.2, n + ' SSR ' + av(m.SSR)); ok(av(m.UR) >= 1.7 && av(m.UR) <= 3.2, n + ' UR ' + av(m.UR));
+  });
+});
+t('ガチャ：SSR・URは未所持があれば未所持から出る（新品）。通常の50連で新品は4割以上', () => {
+  let dup = 0; for (let k = 1; k <= 60; k++) ['SSR', 'UR'].forEach(t2 => { if (oneShot('day14', t2, k).dup) dup++; }); ok(dup <= 3, 'ダブり ' + dup);
+  let nw = 0, all = 0; for (let k = 1; k <= 30; k++) { const s = saveOf('ch1end'); s.created = k; s.gacha.tickets = 50; s.gacha.pity = 0; const r = C.gachaPull(s, 'all').results; all += r.length; nw += r.filter(x => !x.dup).length; } ok(nw / all >= 0.4, '新品 ' + nw + '/' + all);
+});
+t('ガチャ：天井。SSR以上が30回出なければ次はSSR確定。出たらカウントが戻る。メーターの残り回数', () => {
+  const s = MT.ensure(C.newSave(0)); s.gacha.tickets = 5; s.gacha.pity = 29; eq(C.pityLeft(s), 1); s.gacha.pity = 30; eq(C.pityLeft(s), 0);
+  let forced = 0; for (let k = 1; k <= 30; k++) { const q = MT.ensure(C.newSave(0)); q.created = k; q.gacha.tickets = 1; q.gacha.pity = 30; const r = C.gachaPull(q, 1).results[0]; ok(r.tier === 'SSR' || r.tier === 'UR', r.tier); eq(q.gacha.pity, 0); if (r.pityHit) forced++; } ok(forced >= 15, '天井で確定 ' + forced); eq(C.PITY_AT, 30);
+  const s2 = MT.ensure(C.newSave(0)); s2.gacha.tickets = 3; s2.gacha.pity = 29; const x = C.gachaPull(s2, 1, { tiers: ['R'] }).results[0]; eq(x.tier, 'R'); eq(s2.gacha.pity, 30);
+  let hit = 0, max = 0; const s3 = MT.ensure(C.newSave(0)); s3.gacha.tickets = 3000; let run = 0; C.gachaPull(s3, 'all').results.forEach(y => { if (y.pityHit) hit++; if (y.tier === 'SSR' || y.tier === 'UR') run = 0; else { run++; max = Math.max(max, run); } }); ok(max <= 30, 'SSR以上の出ない連続 ' + max);
+});
+t('ガチャ：今までの持ち物・券は減らない（既存セーブでも）。結果にはつよさの前後（from→to）が付く', () => {
+  const s = saveOf('day14'), own = Object.keys(s.inv.items), tk = s.gacha.tickets; s.gacha.tickets = tk + 20; const r = C.gachaPull(s, 'all').results; eq(r.length, tk + 20);
+  own.forEach(id => ok(s.inv.items[id], id)); r.forEach(x => ok(x.to >= x.from && x.from >= 0, x.name));
+});
+
 // 主人公の部品・武器の検査（hero.js は単独でも実行できる。ここでも数に入れる）
 try { const out = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, 'hero.js')], { encoding: 'utf8', maxBuffer: 1 << 26 }), r = JSON.parse(out.stdout.slice(out.stdout.indexOf('{'))); pass += r.pass; fail += r.fail; r.failures.forEach(f => failures.push('hero.js: ' + f)); } catch (e) { fail++; failures.push('hero.js を実行できない: ' + e.message); }
 console.log(JSON.stringify({ pass, fail, failures }, null, 1));

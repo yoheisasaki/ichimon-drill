@@ -13,10 +13,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=DotGothic16&family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css?v=quiz-buttons-separated-20261123b">
-<link rel="stylesheet" href="rpg/css/rpg.css?v=inflate-20261130">
-<link rel="stylesheet" href="rpg/css/rpg-screens.css?v=inflate-20261130">
+<link rel="stylesheet" href="rpg/css/rpg.css?v=gacha-20261208">
+<link rel="stylesheet" href="rpg/css/rpg-screens.css?v=gacha-20261208">
 <link rel="stylesheet" href="rpg/css/rpg-font.css">
-<link rel="stylesheet" href="rpg/css/rpg-boost.css?v=boost-20261201">
+<link rel="stylesheet" href="rpg/css/rpg-boost.css?v=gacha-20261208">
 <link rel="stylesheet" href="rpg/css/rpg-life.css?v=walk3d-20261123b">
 <link rel="stylesheet" href="voice.css">
 <script src="voice.js"></script>
@@ -25,34 +25,34 @@
 <main id="app"></main>
 <script src="rpg/js/rpg-ruby-dict.js"></script>
 <script src="rpg/js/rpg-ruby.js"></script>
-<script src="rpg/js/rpg-data.js?v=inflate-20261130"></script>
-<script src="rpg/js/rpg-world.js?v=inflate-20261130"></script>
-<script src="rpg/js/rpg-story.js?v=inflate-20261130"></script>
-<script src="rpg/js/rpg-core.js?v=inflate-20261130"></script>
-<script src="rpg/js/rpg-battle.js?v=inflate-20261130"></script>
-<script src="rpg/js/rpg-meta.js?v=inflate-20261130"></script>
-<script src="rpg/js/rpg-adventure.js?v=inflate-20261130"></script>
+<script src="rpg/js/rpg-data.js?v=gacha-20261208"></script>
+<script src="rpg/js/rpg-world.js?v=gacha-20261208"></script>
+<script src="rpg/js/rpg-story.js?v=gacha-20261208"></script>
+<script src="rpg/js/rpg-core.js?v=gacha-20261208"></script>
+<script src="rpg/js/rpg-battle.js?v=gacha-20261208"></script>
+<script src="rpg/js/rpg-meta.js?v=gacha-20261208"></script>
+<script src="rpg/js/rpg-adventure.js?v=gacha-20261208"></script>
 <script src="rpg/js/rpg-sprites.js"></script>
 <script src="rpg/js/rpg-fx.js"></script>
 <script src="rpg/js/rpg-strip.js"></script>
-<script src="rpg/js/rpg-ui.js?v=inflate-20261130"></script>
-<script src="rpg/js/rpg-life.js?v=inflate-20261130"></script>
+<script src="rpg/js/rpg-ui.js?v=gacha-20261208"></script>
+<script src="rpg/js/rpg-life.js?v=gacha-20261208"></script>
 <script src="rpg/js/rpg-pet-stages-data.js?v=pets-unique-20261123j"></script>
 <script src="rpg/js/rpg-pet-art.js?v=pet-newborn-types-20261123k"></script>
 <script>
   // ホーム画面アプリの更新でクラウド同期の修正も反映する。
-  const cloudRefreshVersion = new URLSearchParams(location.search).get('refresh') || 'inflate-20261130';
+  const cloudRefreshVersion = new URLSearchParams(location.search).get('refresh') || 'gacha-20261208';
   document.write('<script src="rpg/js/rpg-cloud.js?v=' + encodeURIComponent(cloudRefreshVersion) + '"><\/script>');
 </script>
 <script src="rpg/js/rpg-mapdata.js"></script>
 <script src="rpg/js/rpg-land-walk.js?v=walk3d-20261123b"></script>
 <script>
   // アプリの更新ボタンはRPG画面・音声コードも同時に最新版へ切り替える。
-  const rpgRefreshVersion = new URLSearchParams(location.search).get('refresh') || 'inflate-20261130';
+  const rpgRefreshVersion = new URLSearchParams(location.search).get('refresh') || 'gacha-20261208';
   document.write('<script src="rpg/js/rpg-screens.js?v=' + encodeURIComponent(rpgRefreshVersion) + '"><\/script>');
   document.write('<script src="rpg/js/rpg-sound.js?v=' + encodeURIComponent(rpgRefreshVersion) + '"><\/script>');
 </script>
-<script src="rpg/js/rpg-boost.js?v=boost-20261201"></script>
+<script src="rpg/js/rpg-boost.js?v=gacha-20261208"></script>
 <script src="kanji-ruby.js?v=20261121"></script>
 <script src="map.js"></script>
 <script src="common.js"></script>

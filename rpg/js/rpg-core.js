@@ -192,16 +192,45 @@
     const it = D.ITEMS[id], before = bestPw(save, it.slot, save.job), can = usable(it, save.job), g = grantItem(save, id), after = effPw(save, id);
     const newBest = can && after > before + 1e-9; let equipped = false;
     if (newBest && !save.active && save.equip[it.slot] !== id) { save.equip[it.slot] = id; equipped = true; }
-    return Object.assign(g, { name: it.name, tier: it.tier, slot: it.slot, delta: Math.max(0, Math.round(after - before)), pw: Math.round(after), newBest, equipped, usable: can });
+    return Object.assign(g, { name: it.name, tier: it.tier, slot: it.slot, delta: Math.max(0, Math.round(after - before)), pw: Math.round(after), from: Math.round(before), to: Math.round(can ? Math.max(before, after) : before), newBest, equipped, usable: can });
   }
-  // ガチャを引く。n は回数か 'all'。券が足りなければ引ける分だけ
-  function gachaPull(save, n) {
-    const g = ensureGacha(save), cnt = n === 'all' ? g.tickets : Math.min(Math.max(0, Math.floor(n) || 0), g.tickets), results = [];
+  // ---------- ガチャの排出（固定確率・強さは「今の最強」の倍率で決める。宝箱は上の pullGear のまま） ----------
+  // R 62・SR 27・SSR 9・UR 2（％）。強さの帯は今の最強（かさね込み）の倍率。SSR・UR は必ず今の最強より強い。
+  const GACHA_W = [['R', 62], ['SR', 27], ['SSR', 9], ['UR', 2]], GACHA_BAND = { R: [0.85, 1.0], SR: [1.05, 1.15], SSR: [1.3, 1.5], UR: [1.8, 2.2] }, PITY_AT = 30, NEW_PICK = 0.9;
+  const GACHA_LIST = GEAR_LIST.filter(i => i.rarity === 'gacha');
+  const pityLeft = save => Math.max(0, PITY_AT - ensureGacha(save).pity);   // 0 ＝ 次の1回は SSR 確定
+  // tier：出すレア度（省略なら固定確率）。強さが帯に入る物を選び、帯に無ければ「帯の下限以上でいちばん近い物」、それも無ければ（SSR・UR）上のランク
+  function pullGacha(save, rng, o) {
+    o = o || {}; const job = save.job, slot = o.slot || pickW(rng, [['weapon', 40], ['armor', 35], ['acc', 25]]), tier = o.tier || pickW(rng, GACHA_W);
+    const rk = maxRank(save), best = bestPw(save, slot, job), ti = TIER_IDX[tier], must = ti >= 3, lo = GACHA_BAND[tier][0], hi = GACHA_BAND[tier][1];
+    const slotAll = GACHA_LIST.filter(i => i.slot === slot && usable(i, job)), all = slotAll.filter(i => i.tier === tier);
+    const floor = Math.min.apply(null, slotAll.filter(i => i.rank <= rk && i.tier === 'R').map(i => i.pw)), ref = Math.max(best, floor);
+    const beats = i => !must || i.pw > best + 1e-9;
+    const choose = c => {
+      const band = c.filter(i => i.pw >= ref * lo - 1e-9 && i.pw <= ref * hi + 1e-9 && beats(i)); if (band.length) return band;
+      const above = c.filter(i => i.pw >= ref * lo - 1e-9 && beats(i)).sort((a, b) => a.pw - b.pw);
+      if (above.length) return above.filter(i => i.pw <= above[0].pw * 1.12);
+      const weak = must ? c.filter(beats).sort((a, b) => b.pw - a.pw) : [];   // 帯に届かなくても、最強を超える物のうち一番強い物
+      return weak.filter(i => i.pw >= weak[0].pw * 0.9);
+    };
+    let pool = choose(all.filter(i => i.rank <= rk)), over = false;
+    for (let r2 = rk + 1; !pool.length && must && r2 <= 6; r2++) { pool = choose(all.filter(i => i.rank <= r2)); over = pool.length > 0; }   // 今の最強がランクの上限より上でも、SSR・UR は必ず最強を超える（上のランクから）
+    if (!pool.length) pool = must ? all.filter(i => i.rank <= rk).sort((a, b) => b.pw - a.pw).slice(0, 3) : all.filter(i => i.rank <= rk).sort((a, b) => Math.abs(a.pw - ref) - Math.abs(b.pw - ref)).slice(0, 4);
+    const fresh = pool.filter(i => !save.inv.items[i.id]);
+    if (fresh.length && (must || rng() < NEW_PICK)) pool = fresh;
+    const it = pool[Math.floor(rng() * pool.length)] || pool[0];
+    return { id: it.id, tier: it.tier, slot, over, best };
+  }
+  // ガチャを引く。n は回数か 'all'。券が足りなければ引ける分だけ。o.tiers：レア度を順に固定する（テスト・撮影用。画面は渡さない）
+  function gachaPull(save, n, o) {
+    o = o || {}; const g = ensureGacha(save), cnt = n === 'all' ? g.tickets : Math.min(Math.max(0, Math.floor(n) || 0), g.tickets), results = [];
     for (let i = 0; i < cnt; i++) {
       const rng = rngFrom('gacha:' + (save.created || 0) + ':' + g.pulls); g.tickets--; g.pulls++;
-      const p = pullGear(save, rng, { minTier: g.pity >= 9 ? 2 : 0 }), r = gainGear(save, p.id), ti = TIER_IDX[p.tier];
+      const slot = pickW(rng, [['weapon', 40], ['armor', 35], ['acc', 25]]), rolled = pickW(rng, GACHA_W), fix = o.tiers && o.tiers[i];
+      const forced = !fix && g.pity >= PITY_AT && TIER_IDX[rolled] < 3, tier = fix || (forced ? 'SSR' : rolled);
+      const p = pullGacha(save, rng, { slot, tier }), r = gainGear(save, p.id), ti = TIER_IDX[p.tier];
       if (g.pulls % 5 === 0) { save.life = save.life || {}; save.life.food = (+save.life.food || 0) + 1; r.food = 1; }   // 5回ごとにペットのエサ
-      r.over = p.over; r.no = g.pulls; g.pity = ti >= 2 ? 0 : g.pity + 1;
+      r.over = p.over; r.no = g.pulls; r.pityHit = forced; g.pity = ti >= 3 ? 0 : g.pity + 1;
       if (ti >= 2 && rng() < 0.05) r.pet = discoverPet(save, 'gacha');
       results.push(r);
     }
@@ -485,5 +514,5 @@
     v.up = v.lv > v.lvFrom; v.advUp = o.advFrom != null && o.advTo != null && o.advTo > o.advFrom ? { from: o.advFrom, to: o.advTo } : null;
     return v;
   }
-  return { migrateInflate, adoptRemote, ensureGacha, grantAnswer, discoverPet, untilNext, comboMult, xpPerCorrect, coinPerCorrect, coinScale, pullGear, gainGear, gachaPull, bestPw, effPw, stackOf, XQ, QPL, OLD_NEED, OLD_CAP, DAILY_GOAL, DAILY_TICKETS, CORRECT_PER_TICKET, TIER_IDX, LS_RPG, LS_BACKUP, SAVE_VERSION, migrateSave, WELCOME_COIN, ADV_UNIT, REVIEW_MAX, NEED, CAP, cum, levelOf, jobLevel, heroLevel, jobLevels, nextSkill, dayKey, xpMultOf, coinMultOf, todayKey, reserveSlot, hashStr, rngFrom, maxRank, oreId, oreName, addMat, grantItem, rewardTotals, chestView, growthView, rollChest, applyChest, addSealedChest, chestById, sealedChests, openChest, openChestPersist, migrateChests, canBuy, buy, equip, bestOwned, canChangeJob, newSave, validateSave, makeStore, buildExport, parseImport, applyImport };
+  return { migrateInflate, adoptRemote, ensureGacha, grantAnswer, discoverPet, untilNext, comboMult, xpPerCorrect, coinPerCorrect, coinScale, pullGear, pullGacha, pityLeft, PITY_AT, GACHA_W, GACHA_BAND, gainGear, gachaPull, bestPw, effPw, stackOf, XQ, QPL, OLD_NEED, OLD_CAP, DAILY_GOAL, DAILY_TICKETS, CORRECT_PER_TICKET, TIER_IDX, LS_RPG, LS_BACKUP, SAVE_VERSION, migrateSave, WELCOME_COIN, ADV_UNIT, REVIEW_MAX, NEED, CAP, cum, levelOf, jobLevel, heroLevel, jobLevels, nextSkill, dayKey, xpMultOf, coinMultOf, todayKey, reserveSlot, hashStr, rngFrom, maxRank, oreId, oreName, addMat, grantItem, rewardTotals, chestView, growthView, rollChest, applyChest, addSealedChest, chestById, sealedChests, openChest, openChestPersist, migrateChests, canBuy, buy, equip, bestOwned, canChangeJob, newSave, validateSave, makeStore, buildExport, parseImport, applyImport };
 });

@@ -469,11 +469,19 @@
     const s = save(), g = C.ensureGacha(s), un = C.untilNext(s), res = UI.gres || [];
     const cards = res.map(r => `<div class="gc-card" data-tier="${r.tier}"><span class="gc-tier" style="background:${TIER_COL[r.tier] || TIER_COL.N}">${r.tier}</span>${iconOf(r.item, 36)}<span class="gc-nm"><b>${esc(r.name)}</b>${r.dup ? `<i class="gc-new dup">かさね+${r.stack}</i>` : '<i class="gc-new">NEW!</i>'}<small>つよさ ${nf(r.pw)}${r.delta > 0 ? ' ↑+' + nf(r.delta) : ''}${r.equipped ? '・そうびした' : ''}${r.over ? '・ランクアップ！' : ''}${r.pet ? '・🥚たまごにであった！' : ''}</small></span></div>`).join('');
     return frame('ガチャ', `<div class="rs-panel gc-top"><b>🎟 ガチャ券 ${g.tickets}枚</b><small>あと${un.ticket}問でもう1枚　かけら ${g.shards}/5　れんぞく ${g.combo}</small></div>
+      <div class="rs-panel gc-pity"><b>${C.pityLeft(s) > 0 ? `あと${C.pityLeft(s)}回ひくと、つぎは SSR かくてい！` : 'つぎの1回は SSR かくてい！'}</b><div class="gc-pbar"><i style="width:${Math.round((C.PITY_AT - C.pityLeft(s)) / C.PITY_AT * 100)}%"></i></div></div>
       <div class="rs-list"><button class="rs-big" id="gcOne" ${g.tickets < 1 ? 'disabled' : ''}>1回ひく</button><button class="rs-big alt" id="gcAll" ${g.tickets < 1 ? 'disabled' : ''}>まとめてひく（${g.tickets}回）</button></div>
       ${res.length ? `<div class="rs-panel gc-res"><div class="rs-h2">けっか ${res.length}こ</div>${cards}</div>` : ''}`);
   };
   AFTER.gacha = function () {
-    const pull = n => { if (!RPG.ok) return; const r = C.gachaPull(save(), n); if (!r.ok) return; UI.gres = r.results; commit(); render(); if (RPG.boost && RPG.boost.gacha) RPG.boost.gacha(r.results, { again: () => pull(1) }); };
+    // レバーのタップで引く（演出の中で）。結果は演出が終わるまで画面に出さない（UI.gres は終わりに入れる）
+    const pull = (n, again) => {
+      if (!RPG.ok) return;
+      const doPull = () => { UI.gres = []; const f = RPG.gachaForce, r = C.gachaPull(save(), n, f ? { tiers: f.splice(0, n === 'all' ? f.length : n) } : null); if (!r.ok) return null; commit(); render(); return r.results; };
+      const end = res => { UI.gres = res; render(); };
+      if (RPG.boost && RPG.boost.gachaStart) RPG.boost.gachaStart({ n: n === 'all' ? C.ensureGacha(save()).tickets : n, pull: doPull, onEnd: end, fastR: !!again, again: () => pull(1, true) });
+      else { const r = doPull(); if (r) end(r); }
+    };
     const a = doc.getElementById('gcOne'), b = doc.getElementById('gcAll');
     if (a) a.onclick = () => pull(1); if (b) b.onclick = () => pull('all');
   };

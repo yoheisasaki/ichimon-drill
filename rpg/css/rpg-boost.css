@@ -109,11 +109,6 @@
 .bst .grays{position:absolute;left:50%;top:150px;width:560px;height:560px;margin:-280px 0 0 -280px;animation:bstSpin 6s linear infinite,bstFadeIn 500ms ease-out 520ms both}
 .bst .gtier{position:absolute;left:0;right:0;top:6px;text-align:center;animation:bstSlam 420ms ease-out both}
 .bst .gtier .ttl{font-size:76px}
-.bst .gcols{position:absolute;left:0;right:0;top:420px;text-align:center;font-size:15px;color:#c9d6ff}
-.bst .gcols .dots{display:flex;justify-content:center;gap:18px;margin-top:10px}
-.bst .gcols .d{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;opacity:.5}
-.bst .gcols .d i{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.7);background:var(--c)}
-.bst .gcols .d.on{opacity:1;transform:scale(1.25);font-size:15px}
 .bst .gres{position:absolute;inset:0;display:flex;flex-direction:column;padding:56px 12px 12px}
 .bst .gres .hd2{text-align:center;margin-bottom:8px}
 .bst .gres .hd2 .ttl{font-size:26px}
@@ -228,3 +223,93 @@
 
 .bst .pet-scene,.bst .pet-portrait,.bst .px{image-rendering:pixelated}
 .pet-portrait .pet-scene{image-rendering:pixelated}
+
+/* ---- 2b. ガチャ（段階昇格：ふつうのカプセル→ふるえて色が化ける→タップで開ける→結果） ---- */
+.bst .gstage{top:64px;bottom:176px;height:auto}
+.bst .gcap{top:50%;margin-top:-100px;animation:none;opacity:0;transform:translateY(-120%);transition:none}
+.bst .gcap.drop{animation:bstGDrop 460ms cubic-bezier(.3,1.35,.5,1) both}
+.bst .gcap.quick{animation-duration:220ms}
+.bst .gcap.here{opacity:1;transform:none}
+@keyframes bstGDrop{0%{transform:translateY(-75%) scale(.85);opacity:1}100%{transform:translateY(0) scale(1);opacity:1}}
+.bst .gcap .cu{background:#f6f8ff;transition:background .15s}
+.bst .gcap.s1 .cu{background:linear-gradient(#7fc0ff,#2f86e8)}
+.bst .gcap.s2 .cu{background:linear-gradient(#d6a6ff,#8f3df0)}
+.bst .gcap.s3 .cu{background:linear-gradient(#fff2a0,#f0a800)}
+.bst .gcap.s4 .cu{background:linear-gradient(90deg,#ff5a5a,#ffd24d,#4aff9a,#4aa3ff,#b062ff,#ff5a5a);background-size:200% 100%;animation:bstRbw 1.4s linear infinite}
+@keyframes bstRbw{to{background-position:200% 0}}
+.bst .gcap .cu::after{content:"";position:absolute;left:22px;top:16px;width:46px;height:20px;border-radius:50%;background:rgba(255,255,255,.55);transform:rotate(-25deg)}
+.bst .gcap.shk1{animation:bstGShk 150ms linear infinite;--amp:2.5deg}
+.bst .gcap.shk2{animation:bstGShk 120ms linear infinite;--amp:5deg}
+.bst .gcap.shk3{animation:bstGShk 95ms linear infinite;--amp:8deg}
+.bst .gcap.shk4{animation:bstGShk 75ms linear infinite;--amp:11deg}
+.bst .gcap.shk5{animation:bstGShk 60ms linear infinite;--amp:14deg}
+@keyframes bstGShk{0%,100%{transform:rotate(0)}25%{transform:rotate(calc(var(--amp)*-1)) translateX(-2px)}75%{transform:rotate(var(--amp)) translateX(2px)}}
+.bst .gcap.pop{animation:bstGPop 280ms ease-out both}
+@keyframes bstGPop{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+.bst .gcap.rdy{animation:bstGRdy 900ms ease-in-out infinite}
+@keyframes bstGRdy{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.bst .gcap.open{animation:none;transform:none}
+.bst .gcap.gone{opacity:0;transition:opacity .25s}
+.bst .gglow{animation:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle,var(--gc,#fff) 0,transparent 62%)}
+.bst .gglow.on{opacity:.8}
+.bst .grays{animation:bstSpin 6s linear infinite;opacity:0}
+.bst .grays.on{opacity:1;transition:opacity .4s}
+.bst .gpuff{position:absolute;left:50%;top:50%;width:200px;height:200px;margin:-100px 0 0 -100px;border-radius:50%;border:8px solid var(--pc,#fff);box-shadow:0 0 24px var(--pc,#fff);animation:bstGPuff 420ms ease-out both;pointer-events:none}
+@keyframes bstGPuff{0%{transform:scale(.7);opacity:.95}100%{transform:scale(2.1);opacity:0}}
+.bst .gdark{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:3}
+.bst .gdark.on{opacity:.82}
+.bst .gmsg{position:absolute;left:0;right:0;bottom:118px;text-align:center;font-size:20px;font-family:var(--hf);font-weight:400;letter-spacing:1px;text-shadow:0 2px 0 #06102f;z-index:4}
+.bst .gmsg.blink{animation:bstGMsg 1s ease-in-out infinite}
+@keyframes bstGMsg{0%,100%{opacity:1}50%{opacity:.55}}
+.bst .gmsg small{display:block;font-family:var(--bf);font-size:13px;color:#c9d6ff;margin-top:4px;letter-spacing:0}
+.bst .glever{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);width:min(300px,86%);min-height:84px;border:4px solid #fff3b0;border-radius:42px;background:linear-gradient(#ff7a5a,#d8281a);color:#fff;font-family:var(--hf);font-size:26px;box-shadow:0 7px 0 #7a1208,0 0 22px rgba(255,120,80,.7);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;touch-action:manipulation;z-index:5}
+.bst .glever:active{transform:translateX(-50%) translateY(4px);box-shadow:0 3px 0 #7a1208}
+.bst .glever .kn{width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffd54a 60%,#c88a00);border:3px solid #7a4a00;flex:none}
+.bst .gmany{position:absolute;left:12px;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.bst .gmini{position:relative;width:56px;height:56px;animation:bstGDrop 460ms cubic-bezier(.3,1.35,.5,1) var(--cd,0ms) both}
+.bst .gmini .cu,.bst .gmini .cd{position:absolute;left:0;width:56px;height:28px;border:2px solid rgba(0,0,0,.25)}
+.bst .gmini .cu{top:0;border-radius:28px 28px 0 0;background:#f6f8ff;border-bottom:0}
+.bst .gmini .cd{top:28px;border-radius:0 0 28px 28px;background:#f4efe0;border-top:0}
+.bst .gmore{align-self:center;font-family:var(--hf);font-size:22px}
+.bst .gcount{position:absolute;right:14px;top:56px;font-size:14px;color:#c9d6ff;z-index:4}
+.bst .gall{position:absolute;right:12px;top:92px;z-index:6;min-height:36px;padding:0 12px;border-radius:18px;border:2px solid #8aa0ff;background:#1a2a62;color:#fff;font-family:var(--bf);font-weight:700;font-size:14px;cursor:pointer}
+.bst .gtier{top:0;animation:bstSlam 420ms ease-out both;z-index:5}
+.bst .gtier .ttl{font-size:68px}
+.bst .gcard{position:absolute;left:12px;right:12px;top:96px;margin:0 auto;max-width:360px;padding:12px;border-radius:16px;background:linear-gradient(#2a2250,#14123a);border:4px solid var(--tc,#e8c05a);box-shadow:0 0 28px var(--tc,#e8c05a);text-align:center;animation:bstPop 380ms ease-out both;z-index:5}
+.bst .gcard .im{width:112px;height:112px;margin:6px auto 8px;border-radius:14px;background:#101c46;border:3px solid var(--tc,#e8c05a);display:flex;align-items:center;justify-content:center}
+.bst .gcard .im img{width:84px;height:84px}
+.bst .gcard .nm{font-size:20px;line-height:1.25;font-family:"DotGothic16",var(--bf);font-weight:400;margin-bottom:6px}
+.bst .gcard .r1{display:flex;justify-content:center;gap:6px;align-items:center}
+.bst .gcard .tag{font-size:15px;padding:2px 10px}
+.bst .gcard .pwl{font-size:17px;color:#cdd8ff;margin-top:4px}
+.bst .gcard .pwl b{font-family:var(--hf);font-weight:400;font-size:34px;color:#6dff9a;text-shadow:0 2px 0 #06502a;margin-left:6px}
+.bst .gcard .pwl i{font-style:normal;color:#ffd54a;margin-left:6px}
+.bst .gcard .sub{font-size:14px;color:#ffe76a;margin-top:4px}
+.bst .gbtns{position:absolute;left:12px;right:12px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:6}
+.bst .gsum{position:absolute;inset:0;display:flex;flex-direction:column;padding:56px 12px 12px;z-index:7;background:radial-gradient(ellipse at 50% 30%,#14235a,#070d28 75%)}
+@keyframes bstFlS{0%{opacity:0}35%{opacity:.22}100%{opacity:0}}
+.bst .flash.sm{animation:bstFlS 200ms ease-out both}
+.bst .grays,.bst .gglow{top:50%}
+.bst .gcap.open .cu,.bst .gcap.open.s4 .cu{animation:bstCapUp 420ms ease-out both}
+.bst .gcap.open .cd{animation:bstCapDn 420ms ease-out both}
+.bst .gcard{top:150px}
+@media (prefers-reduced-motion:reduce){.bst .gcap,.bst .gcap.rdy,.bst .gpuff,.bst .glever,.bst .gmsg.blink{animation:none!important}.bst .gcap.here{opacity:1;transform:none}.bst .gcap.s4 .cu{animation:none}.bst .gdark{display:none}}
+
+/* ---- 2c. ガチャマシン・大きめのカプセル・昇格色の集中線 ---- */
+.bst .gmach{position:absolute;left:50%;top:50%;width:240px;height:300px;margin:-150px 0 0 -120px;scale:1.15;transition:opacity .35s}
+.bst .gmach.fade{opacity:0}
+.bst .gmach.shk{animation:bstGShk 90ms linear infinite;--amp:1.6deg}
+.bst .gmach.hot{filter:drop-shadow(0 0 18px #ffd54a) drop-shadow(0 0 34px #ff9a3c);transition:filter .3s}
+.bst .gmach .gh{transform-box:fill-box;transform-origin:center}
+.bst .gmach .gh.spin{animation:bstSpin 650ms ease-in-out both}
+.bst .gcap{scale:1.3}
+.bst .gcap.out{animation:bstGOut 520ms cubic-bezier(.35,0,.3,1) both}
+.bst .gcap.out.quick{animation-duration:220ms}
+@keyframes bstGOut{0%{transform:translateY(115px) scale(.3) rotate(-200deg);opacity:1}60%{transform:translateY(40px) scale(.7) rotate(-60deg);opacity:1}100%{transform:translateY(0) scale(1) rotate(0);opacity:1}}
+.bst .grays{background:repeating-conic-gradient(from 0deg,var(--rc,rgba(255,226,120,.5)) 0 7deg,rgba(255,255,255,0) 7deg 22deg)}
+.bst .grays.soft{opacity:.5;transition:opacity .4s}
+.bst .grays.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.bst .gmach,.bst .gmach .gh,.bst .gcap.out{animation:none!important}}
+.bst .glight{position:absolute;left:50%;top:50%;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:radial-gradient(circle,var(--lc,#fff) 0,rgba(255,255,255,0) 66%);opacity:0;transition:opacity .2s,background-color .2s;pointer-events:none}
+.bst .glight.on{opacity:.95}
+.bst .glight.rb{background:conic-gradient(#ff5a5a,#ffd24d,#4aff9a,#4aa3ff,#b062ff,#ff5a5a);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 66%);mask-image:radial-gradient(circle,#000 0,transparent 66%);animation:bstSpin 3s linear infinite}
