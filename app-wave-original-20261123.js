@@ -571,6 +571,23 @@ function magnetDiagram(q, before) {
     b = bar(125,69) + rect(161,74,38,22,'#ffffff') + txt(180,92,before ? '？' : '←',17) + txt(180,54,'→',23) + txt(180,128,'中央のあな',14);
   } else if(n<=16){if(before)return ''; b=rect(12,12,156,104,'#e4f5df')+rect(192,12,156,104,'#f7e6e5')+txt(90,37,'つく')+txt(270,37,'つかない')+txt(90,67,'鉄・ニッケル')+txt(90,94,'鉄くぎ・スチール缶',13)+txt(270,67,'金・銀・銅')+txt(270,94,'今の硬貨',13);}
   else if(n<=21){if(before && (n<18||n>20))return '';const p=n===20?'S':'N',k=n===18?'S':p;b=bar(12,40,p==='N'?'S':'N')+bar(238,40,k)+txt(180,66,before?'？':p===k?'←　→':'→　←',24);if(!before)b+=txt(180,116,p===k?'同じ極：反発':'ちがう極：引き合う');}
+  else if(q.id === 'ri-mag-24'){
+    h=260;
+    for(let k=0;k<2;k++){
+      const y=10+k*128;
+      b+=txt(180,y+12,k?'② 強い磁石ではさんだ後':'① 強い磁石ではさむ前',15);
+      b+=rect(92,y+20,176,82,'#e5e7eb');
+      if(k){
+        b+=pole(8,y+40,'S',36,40)+pole(44,y+40,'N',36,40)+pole(280,y+40,'S',36,40)+pole(316,y+40,'N',36,40);
+      }
+      if(k&&before){b+=txt(180,y+68,'？',28);}
+      else for(let j=0;j<9;j++){
+        const x=122+j%3*58,cy=y+35+Math.floor(j/3)*26;
+        b+='<g transform="translate('+x+' '+cy+') rotate('+(k?0:[35,90,150,-30,180,65,-80,120,20][j])+')">'+pole(-16,-7,'S',16,14)+pole(0,-7,'N',16,14)+'</g>';
+      }
+      b+=txt(180,y+119,k?(before?'小さな磁石はどうなる？':'同じ方向にそろう！'):'小さな磁石の向きはばらばら',14);
+    }
+  }
   else if(n<=26){if(before)return '';for(let k=0;k<2;k++){b+=rect(10+k*190,12,150,92,'#ffffff');for(let i=0;i<9;i++){const x=35+k*190+i%3*49,y=29+Math.floor(i/3)*30; b+='<g transform="translate('+x+' '+y+') rotate('+(k?0:[40,90,150,-30,180,65,-80,120,20][i])+')">'+pole(-16,-7,'N',16,14)+pole(0,-7,'S',16,14)+'</g>';}}b+=txt(85,128,'ばらばら：弱い')+txt(275,128,'そろう：強い')+txt(180,65,'⇄',20);}
   else if(n<=28||n===42){if(before)return '';for(let i=0;i<6;i++)b+=pole(30+i*50,35,i%2?'S':'N',50,50);b+=txt(180,120,'N極とS極が交互に並ぶ');}
   else if(n<=34){if(before)return '';b='<circle cx="180" cy="72" r="59" fill="#bce2ed" stroke="#52768b"/>'+pole(161,28,'S',38,40)+pole(161,68,'N',38,40)+txt(75,29,'北極')+txt(285,118,'南極')+txt(180,12,'北')+txt(180,142,'南');}
