@@ -584,14 +584,14 @@ function magnetRepelTrials(mode) {
   const r=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="#586474"/>';
   let b='';
   for(let i=0;i<2;i++){
-    const y=12+i*100, repel=i===0&&mode!=='iron', ax=repel?8:18, bx=repel?192:168;
-    b+=t(170,y+13,(i+1)+'回目：'+(i?'S':'N')+'極を近づける')+r(ax,y+25,75,28,i?'#e97770':'#83b7e5')+r(ax+75,y+25,75,28,i?'#83b7e5':'#e97770')+t(ax+37.5,y+44,i?'N':'S')+t(ax+112.5,y+44,i?'S':'N');
-    if(mode==='magnet')b+=r(bx,y+25,75,28,'#e97770')+r(bx+75,y+25,75,28,'#83b7e5')+t(bx+37.5,y+44,'N')+t(bx+112.5,y+44,'S');
-    else b+=r(bx,y+25,150,28,mode==='iron'?'#bec3ca':'#8cc8aa')+t(bx+75,y+44,mode==='iron'?'鉄の棒':'B')+(mode==='question'?'<circle cx="'+(bx+10)+'" cy="'+(y+39)+'" r="6" stroke="#26384a" stroke-width="2" fill="none"/>':'');
-    if(repel)b+='<path d="M158 '+(y+64)+' H131 l8 -5 M131 '+(y+64)+' l8 5 M192 '+(y+64)+' H219 l-8 -5 M219 '+(y+64)+' l-8 5" stroke="#b42318" stroke-width="2.5" fill="none"/>';
-    b+=t(170,y+86,repel?'しりぞけ合う':'くっつく',repel?'#b42318':'#18734e',16,true);
+    const y=8+i*120, repel=i===0&&mode!=='iron', ax=repel?8:18, bx=repel?192:168;
+    b+=t(170,y+13,(i+1)+'回目：'+(i?'S':'N')+'極を近づける')+t(ax+75,y+31,'A（棒磁石）','#26384a',15,true)+t(bx+75,y+31,'B','#26384a',15,true)+r(ax,y+38,75,28,i?'#e97770':'#83b7e5')+r(ax+75,y+38,75,28,i?'#83b7e5':'#e97770')+t(ax+37.5,y+57,i?'N':'S')+t(ax+112.5,y+57,i?'S':'N');
+    if(mode==='magnet')b+=r(bx,y+38,75,28,'#e97770')+r(bx+75,y+38,75,28,'#83b7e5')+t(bx+37.5,y+57,'N')+t(bx+112.5,y+57,'S');
+    else b+=r(bx,y+38,150,28,mode==='iron'?'#bec3ca':'#8cc8aa')+t(bx+75,y+57,mode==='iron'?'鉄の棒':'B')+(mode==='question'?'<circle cx="'+(bx+10)+'" cy="'+(y+52)+'" r="6" stroke="#26384a" stroke-width="2" fill="none"/>':'');
+    if(repel)b+='<path d="M158 '+(y+77)+' H131 l8 -5 M131 '+(y+77)+' l8 5 M192 '+(y+77)+' H219 l-8 -5 M219 '+(y+77)+' l-8 5" stroke="#b42318" stroke-width="2.5" fill="none"/>';
+    b+=t(170,y+102,repel?'しりぞけ合う':'くっつく',repel?'#b42318':'#18734e',16,true);
   }
-  return '<svg viewBox="0 0 350 215" role="img" aria-label="N極とS極を順番に同じ端に近づけた実験結果" style="display:block;width:100%;max-width:350px;height:auto;background:#fff;border-radius:8px;margin:8px auto">'+b+'</svg>';
+  return '<svg viewBox="0 0 350 240" role="img" aria-label="N極とS極を順番に同じ端に近づけた実験結果" style="display:block;width:100%;max-width:350px;height:auto;background:#fff;border-radius:8px;margin:8px auto">'+b+'</svg>';
 }
 function magnetDiagram(q, before) {
   if(q.id==='ri-mag-review-20261207-01')return magnetRepelTrials(before?'question':'magnet');
