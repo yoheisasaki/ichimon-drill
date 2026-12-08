@@ -573,9 +573,20 @@ function magnetDiagram(q, before) {
       h=205;b+=pole(75,112,'N',105,42)+pole(180,112,'S',105,42)+needle(180,55,'right')+txt(180,17,'方位磁針',13);
       if(!before)b+=arrow(140,220,97)+txt(180,187,'外側の磁力線はN極からS極へ',15);
     }else if(k===7){
-      h=220;b+='<path d="M75 105 C0 -8 360 -8 285 105 M75 105 C0 218 360 218 285 105" stroke="#258b70" stroke-width="2" fill="none"/>';
-      b+=arrow(158,198,20)+arrow(158,198,190)+pole(75,84,'N',105,42)+pole(180,84,'S',105,42);
-      b+=rect(148,91,64,28,'#ffffff')+(before?txt(180,111,'？',20):arrow(204,155,105))+txt(180,74,'磁石の材料の中',13)+txt(180,211,before?'中ではどちら向き？':'磁力線はぐるっとつながる',14);
+      h=285;
+      b+='<rect x="5" y="34" width="350" height="205" rx="8" fill="#e5f3eb"/>';
+      b+=txt(180,19,before?'外側（磁石のまわりの空間）':'外側：N極 → S極',15);
+      for(const cy of [48,12,222,258]){
+        b+='<path d="M75 135 C0 '+cy+' 360 '+cy+' 285 135" fill="none" stroke="#258b70" stroke-width="2"/>';
+        b+=arrow(164,196,33.75+0.75*cy);
+      }
+      b+=pole(75,111,'N',105,48)+pole(180,111,'S',105,48);
+      b+='<path d="M75 135 H285" stroke="#ffffff" stroke-width="2" '+(before?'stroke-dasharray="4 3"':'')+'/>';
+      if(before)b+='<circle cx="180" cy="135" r="17" fill="white"/>'+txt(180,142,'？',22);
+      else b+='<path d="M195 135 H161 M170 128 L161 135 L170 142" stroke="#ffffff" stroke-width="3" fill="none"/>';
+      b+='<path d="M180 159 V252" stroke="#777" stroke-width="1.6" stroke-dasharray="3 3"/>';
+      b+=txt(180,268,before?'内部（磁石そのものの中）':'内部：N極 ← S極',15);
+      if(!before)b+=txt(180,282,'磁力線はぐるっとつながる',12);
     }else{
       h=225;b+=rect(45,75,270,105,'#d6d9dd')+rect(125,100,110,55,'#ffffff')+txt(67,133,'N',20)+txt(293,133,'S',20)+txt(180,94,'中央のあな',13);
       if(k===8){
