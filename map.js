@@ -31,7 +31,9 @@
     if (opts.all) marks = features;
     var pts = []; (mapq && mapq.mark ? [byName[mapq.mark]] : []).forEach(function (f) { if (f) pts = pts.concat(geomPts(pr, f)); });
     if (opts.all) pts = [];
-    var v = view(mapData, pts, hl, aspect, 1.6);
+    var tohoku = ['青森県','岩手県','秋田県','宮城県','山形県','福島県'];
+    var regional = mapq && !mapq.mark && ['山形県','福島県'].indexOf(mapq.hl) >= 0 && tohoku.every(function(n){return !!mapData.bbox[n] && !!mapData.prefs[n];});
+    var v = regional ? view(mapData, [], tohoku, 0.85, 1.12) : view(mapData, pts, hl, aspect, 1.6);
     if (opts.all || opts.overview) v = [0, 0, mapData.viewBox[2], mapData.viewBox[3]];
     container.innerHTML = '';
     var svg = el('svg', { viewBox: v.join(' '), width: '100%', style: 'display:block;border-radius:16px;background:#dff0fb', role: 'img', 'aria-label': '地図' });
@@ -39,6 +41,7 @@
     var land = el('g', { fill: '#cfe8c0', stroke: '#6aa56a', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, svg);
     var hlPath = [];
     Object.keys(mapData.prefs).forEach(function (n) {
+      if (regional && !opts.overview && !opts.all && tohoku.indexOf(n) < 0) return;
       var p = el('path', { d: mapData.prefs[n], 'vector-effect': 'non-scaling-stroke', 'fill-rule': 'evenodd' }, land);
       if (hl.indexOf(n) >= 0) hlPath.push(mapData.prefs[n]);
     });
@@ -63,6 +66,7 @@
       }
     });
     container.appendChild(svg);
+    if (regional && !opts.overview && !opts.all) { var source=document.createElement('small'); source.style.cssText='display:block;text-align:right;color:#666;font-size:10px'; source.textContent=mapData.sourceTohoku || '出典：国土地理院 地球地図日本'; container.appendChild(source); }
     return svg;
   }
   g.renderMap = renderMap;
