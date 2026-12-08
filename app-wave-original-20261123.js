@@ -103,7 +103,7 @@ function finalSocialRound(candidates, n, previousIds) {
 const MAGNET_IDS = ["ri-mag-01","ri-mag-02","ri-mag-03","ri-mag-04","ri-mag-05","ri-mag-06","ri-mag-07","ri-mag-08","ri-mag-09","ri-mag-10","ri-mag-11","ri-mag-12","ri-mag-13","ri-mag-14","ri-mag-15","ri-mag-16","ri-mag-17","ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-21","ri-mag-22","ri-mag-23","ri-mag-24","ri-mag-25","ri-mag-26","ri-mag-27","ri-mag-28","ri-mag-29","ri-mag-30","ri-mag-31","ri-mag-32","ri-mag-33","ri-mag-34","ri-mag-35","ri-mag-36","ri-mag-37","ri-mag-38","ri-mag-39","ri-mag-40","ri-mag-41","ri-mag-42","ri-mag-43","ri-mag-44","ri-mag-45","ri-mag-46","ri-mag-47","ri-mag-48","ri-mag-49","ri-mag-50","ri-mag-51"];
 MAGNET_IDS.forEach(id => FOCUS_IDS.add(id));
 // 12/7 練成第11回で間違えた内容。理科・全部の通常ラウンドで先に出す。
-const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-7","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-electro-20261208-1","ri-mag-electro-20261208-2","ri-mag-39","ri-mag-electro-20261208-3","ri-mag-electro-20261208-4","ri-mag-40"];
+const MAGNET_REVIEW_FIRST_IDS = ["ri-mag-18","ri-mag-19","ri-mag-20","ri-mag-compass-20261208-1","ri-mag-compass-20261208-2","ri-mag-compass-20261208-3","ri-mag-compass-20261208-4","ri-mag-compass-20261208-5","ri-mag-compass-20261208-6","ri-mag-compass-20261208-9","ri-mag-compass-20261208-10","ri-mag-compass-20261208-11","ri-mag-compass-20261208-12","ri-mag-compass-20261208-13","ri-mag-compass-20261208-7","ri-mag-compass-20261208-8","ri-mag-review-20261207-03","ri-mag-05","ri-mag-review-20261207-01","ri-mag-review-20261207-02","ri-mag-electro-20261208-1","ri-mag-electro-20261208-2","ri-mag-39","ri-mag-electro-20261208-3","ri-mag-electro-20261208-4","ri-mag-40"];
 MAGNET_REVIEW_FIRST_IDS.forEach(id => FOCUS_IDS.add(id));
 function magnetReviewFirst(candidates, n, previousIds) {
   if (filter !== '全部' && filter !== '理科') return [];
@@ -669,7 +669,7 @@ function magnetDiagram(q, before) {
     }
     b+=pole(75,99,'N',105,42)+pole(180,99,'S',105,42);
     b+=txt(180,91,'磁石の外側',14)+txt(180,231,before?'磁力線はどちら向き？':'N極から出てS極に入る',15);
-  } else if(q.id === MAGNET_REVIEW_FIRST_IDS[1]) {
+  } else if(q.id === 'ri-mag-review-20261207-01') {
     h=220;
     for(let i=0;i<2;i++){
       const y=12+i*105;
@@ -679,7 +679,7 @@ function magnetDiagram(q, before) {
         +txt(180,y+79,i?'② 引き合った':'① しりぞけ合った',17);
       if(!before)b+=txt(275,y+46,'N極',13);
     }
-  } else if(q.id === MAGNET_REVIEW_FIRST_IDS[2]) {
+  } else if(q.id === 'ri-mag-review-20261207-02') {
     const ar=(x,y,len=60)=>'<path d="M'+x+' '+y+' H'+(x+len)+' M'+(x+len-10)+' '+(y-7)+' L'+(x+len)+' '+y+' L'+(x+len-10)+' '+(y+7)+'" stroke="#258b70" stroke-width="3" fill="none"/>';
     if(before){
       b=txt(60,28,'左の磁石',14)+txt(180,28,'車体',14)+txt(300,28,'右の磁石',14)+pole(31,48,'N',58,38)+pole(151,48,'N',58,38)+pole(271,48,'S',58,38)+txt(180,122,'車体はどちらへ進む？');
