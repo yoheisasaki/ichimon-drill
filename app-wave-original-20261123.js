@@ -548,13 +548,25 @@ function birdCategoryHtml(q) {
 // 第11回：解説用のオリジナル模式図（答えは解答後に表示）
 function magnetDiagram(q, before) {
   const n = MAGNET_IDS.indexOf(q.id)+1;
-  if (!n && !(MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || q.id === 'ri-mag-compass-20261208-2' || q.id === 'ri-mag-compass-20261208-3')) return '';
+  if (!n && !(MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || q.id === 'ri-mag-compass-20261208-2' || q.id === 'ri-mag-compass-20261208-3' || q.id === 'ri-mag-compass-20261208-4')) return '';
   const txt=(x,y,t,size=16)=>'<text x="'+x+'" y="'+y+'" font-size="'+size+'" text-anchor="middle" fill="#26384a">'+t+'</text>';
   const rect=(x,y,w,h,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="3" fill="'+c+'" stroke="#546475"/>';
   const pole=(x,y,p,w=55,h=32)=>rect(x,y,w,h,p==='N'?'#e97770':'#83b7e5')+txt(x+w/2,y+h/2+6,p);
   const bar=(x,y,p='N')=>pole(x,y,p)+pole(x+55,y,p==='N'?'S':'N');
   let b='',h=145;
-  if(q.id === 'ri-mag-compass-20261208-3') {
+  if(q.id === 'ri-mag-compass-20261208-4') {
+    h=155;
+    b+=pole(135,48,'N',100,44)+pole(235,48,'S',100,44);
+    b+='<circle cx="63" cy="70" r="34" fill="#f4f5f6" stroke="#929ba5"/>';
+    if(before)b+=txt(63,78,'？',25);
+    else {
+      b+='<path d="M34 70 L63 60 L63 80Z" fill="#e97770"/><path d="M92 70 L63 60 L63 80Z" fill="#83b7e5"/>';
+      b+=txt(43,56,'N',12)+txt(83,56,'S',12);
+      b+='<path d="M92 20 H34 L44 13 M34 20 L44 27" stroke="#258b70" stroke-width="2.5" fill="none"/>';
+      b+=txt(180,147,'N極どうしはしりぞけ合う',15);
+    }
+    b+=txt(63,121,'方位磁針',13);
+  } else if(q.id === 'ri-mag-compass-20261208-3') {
     h=160;
     b+=txt(180,18,'磁力線の向き',14)+'<path d="M25 36 H335 M322 27 L335 36 L322 45" stroke="#258b70" stroke-width="2.5" fill="none"/>';
     b+='<circle cx="180" cy="94" r="39" fill="#f4f5f6" stroke="#929ba5"/>';
@@ -658,7 +670,7 @@ function winterPlantPhotoHtml(q, after) {
 
 
 function expHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || q.id === 'ri-mag-compass-20261208-2' || q.id === 'ri-mag-compass-20261208-3')) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || q.id === 'ri-mag-compass-20261208-2' || q.id === 'ri-mag-compass-20261208-3' || q.id === 'ri-mag-compass-20261208-4')) return '<div class="exp">'+qr(expText(q),q)+magnetDiagram(q,false)+winterPlantPhotoHtml(q,true)+'</div>';
   const bird=birdCategoryHtml(q);
   if(bird!==null)return bird;
   const t = expText(q);
@@ -726,7 +738,7 @@ const QUESTION_WAVE_IMAGES = {
   'ri-0092': 'images/bottle-blow-water-a-b.svg'
 };
 function waveQuestionHtml(q) {
-  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || q.id === 'ri-mag-compass-20261208-2' || q.id === 'ri-mag-compass-20261208-3')) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
+  if (MAGNET_IDS.includes(q.id) || (MAGNET_REVIEW_FIRST_IDS.slice(1).includes(q.id) || q.id === 'ri-mag-compass-20261208-2' || q.id === 'ri-mag-compass-20261208-3' || q.id === 'ri-mag-compass-20261208-4')) return magnetDiagram(q,true)+winterPlantPhotoHtml(q,false);
   const src = QUESTION_WAVE_IMAGES[q.id];
   return src ? '<img src="' + src + '?v=20261123" alt="音の波形を考えるための図" loading="eager" style="display:block;width:100%;max-width:620px;height:auto;margin:10px auto;border-radius:8px;background:#fff">' : '';
 }
