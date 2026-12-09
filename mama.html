@@ -12,8 +12,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/mama-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=DotGothic16&display=swap">
-<link rel="stylesheet" href="style.css?v=hit-scene-visible-20261123">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=DotGothic16&family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=quiz-buttons-separated-20261123b">
 <link rel="stylesheet" href="rpg/css/rpg.css?v=gacha-20261208">
 <link rel="stylesheet" href="rpg/css/rpg-screens.css?v=gacha-20261208">
 <link rel="stylesheet" href="rpg/css/rpg-font.css">
@@ -68,12 +68,14 @@ body.mama-mode .mama-header-tools{display:flex;align-items:center;justify-conten
 body.mama-mode #mama-refresh{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:105px;padding:7px 10px;border:2px solid #fff2b0;border-radius:9px;color:#fff!important;background:#74224d!important;font-size:16px;font-weight:800;position:relative;z-index:5002;pointer-events:auto!important;text-decoration:none!important;touch-action:manipulation}
 /* フィードバック画面より上に更新操作を置く。ママ専用。 */
 body.mama-mode .mama-permanent-header{z-index:2147483647!important;pointer-events:auto!important;isolation:isolate}
+/* 全画面ゲーム演出中は管理ヘッダーが演出・操作を覆わないようにする。 */
+body.mama-mode:has(.bst) .mama-permanent-header{z-index:2000!important;pointer-events:none!important}
 body.mama-mode #mama-refresh{cursor:pointer;-webkit-tap-highlight-color:rgba(255,255,255,.25)}
 body.mama-mode:has(.quiz-feedback-screen) .quiz-feedback-screen{top:var(--mama-header-height,160px)!important}
 </style>
 </head>
 <body class="mama-mode">
-<header class="mama-permanent-header" aria-label="ママ専用アプリ"><div class="mama-header-tools"><strong>🌷 ママ専用アプリ</strong><a id="mama-refresh" href="mama.html?refresh=mama-reload-20261209c" aria-label="母用アプリをさいしんにする">↻ リロード</a></div><nav class="mama-admin-nav" aria-label="ママ用管理メニュー"><a href="mama.html">🎮 ゲーム</a><a href="list-ime-20261123.html">📚 問題一覧</a><a href="history.html">📊 風助の履歴</a><a href="mistakes.html">📝 間違えた問題</a></nav><nav class="mama-game-nav" aria-label="ママ用ゲームの移動">
+<header class="mama-permanent-header" aria-label="ママ専用アプリ"><div class="mama-header-tools"><strong>🌷 ママ専用アプリ</strong><a id="mama-refresh" href="mama.html?refresh=mama-effects-20261209d" aria-label="母用アプリをさいしんにする">↻ リロード</a></div><nav class="mama-admin-nav" aria-label="ママ用管理メニュー"><a href="mama.html">🎮 ゲーム</a><a href="list-ime-20261123.html">📚 問題一覧</a><a href="history.html">📊 風助の履歴</a><a href="mistakes.html">📝 間違えた問題</a></nav><nav class="mama-game-nav" aria-label="ママ用ゲームの移動">
 <button type="button" data-mama-screen="home">ホーム</button>
 <button type="button" data-mama-screen="adv">冒険</button>
 <button type="button" data-mama-screen="town">街</button>
@@ -102,43 +104,43 @@ body.mama-mode:has(.quiz-feedback-screen) .quiz-feedback-screen{top:var(--mama-h
   },true);
 })();
 </script>
-<script src="rpg/js/rpg-ruby-dict.js"></script>
-<script src="rpg/js/rpg-ruby.js"></script>
-<script src="rpg/js/rpg-data.js?v=gacha-20261208"></script>
-<script src="rpg/js/rpg-world.js?v=gacha-20261208"></script>
-<script src="rpg/js/rpg-story.js?v=gacha-20261208"></script>
-<script src="rpg/js/rpg-core.js?v=gacha-20261208"></script>
-<script src="rpg/js/rpg-battle.js?v=gacha-20261208"></script>
-<script src="rpg/js/rpg-meta.js?v=gacha-20261208"></script>
-<script src="rpg/js/rpg-adventure.js?v=gacha-20261208"></script>
-<script src="rpg/js/rpg-sprites.js"></script>
-<script src="rpg/js/rpg-fx.js"></script>
-<script src="rpg/js/rpg-strip.js"></script>
-<script src="rpg/js/rpg-ui.js?v=mama-gacha-20261209b"></script>
-<script src="rpg/js/rpg-life.js?v=mama-points-20261209"></script>
-<script src="rpg/js/rpg-pet-stages-data.js?v=pets-unique-20261123j"></script>
-<script src="rpg/js/rpg-pet-art.js?v=pet-newborn-types-20261123k"></script>
+<script>document.write('<script src="rpg/js/rpg-ruby-dict.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-ruby.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-data.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-world.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-story.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-core.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-battle.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-meta.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-adventure.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-sprites.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-fx.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-strip.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-ui.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-life.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-pet-stages-data.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-pet-art.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
 <script>
   // ホーム画面アプリの更新でクラウド同期の修正も反映する。
   const cloudRefreshVersion = new URLSearchParams(location.search).get('refresh') || 'gacha-20261208';
   document.write('<script src="rpg/js/rpg-cloud.js?v=' + encodeURIComponent(cloudRefreshVersion) + '"><\/script>');
 </script>
-<script src="rpg/js/rpg-mapdata.js"></script>
-<script src="rpg/js/rpg-land-walk.js?v=walk3d-20261123b"></script>
+<script>document.write('<script src="rpg/js/rpg-mapdata.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
+<script>document.write('<script src="rpg/js/rpg-land-walk.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
 <script>
   // アプリの更新ボタンはRPG画面・音声コードも同時に最新版へ切り替える。
   const rpgRefreshVersion = new URLSearchParams(location.search).get('refresh') || 'gacha-20261208';
   document.write('<script src="rpg/js/rpg-screens.js?v=' + encodeURIComponent(rpgRefreshVersion) + '"><\/script>');
   document.write('<script src="rpg/js/rpg-sound.js?v=' + encodeURIComponent(rpgRefreshVersion) + '"><\/script>');
 </script>
-<script src="rpg/js/rpg-boost.js?v=gacha-20261208"></script>
+<script>document.write('<script src="rpg/js/rpg-boost.js?v='+encodeURIComponent(new URLSearchParams(location.search).get('refresh')||'mama-effects-20261209d')+'"><\/script>');</script>
 <script src="kanji-ruby.js?v=20261121"></script>
 <script src="map.js"></script>
 <script src="common.js"></script>
 <script>
   // 更新ボタンで付けたrefresh値を、app.jsのURLにも反映してキャッシュを回避する。
   // このスクリプトは既存のRPGや学習記録の保存場所には触れない。
-  const refreshVersion = 'mama-points-20261209-' + (new URLSearchParams(location.search).get('refresh') || 'default');
+  const refreshVersion = 'mama-effects-20261209d-' + (new URLSearchParams(location.search).get('refresh') || 'default');
   document.write('<script src="app-wave-original-20261123.js?v=' + encodeURIComponent(refreshVersion) + '"><\/script>');
 </script>
 <script>
