@@ -969,7 +969,15 @@ function expHtml(q) {
   }
   if (!t && !im && !soundGuide && !basinCompare) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  const haikuText = q.id === 'sha-20261208-12-83' ? (() => {
+  const haikuText = ['sha-20261208-12-09','sha-20261208-12-22','sha-20261208-12-37'].includes(q.id) ? (() => {
+    const b = v => '<strong style="font-family:system-ui,Hiragino Sans,sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr(v,q)+'</strong>';
+    return '<section style="line-height:1.8;text-align:left">'+
+      '<p style="margin:6px 0 16px">'+b('だだちゃ豆とは？')+'<br>'+qr('{山形県|やまがたけん}の{鶴岡市|つるおかし}の{特産品|とくさんひん}で、',q)+b('{枝豆|えだまめ}の一種')+qr('だよ。',q)+'</p>'+
+      '<p style="margin:16px 0 6px">'+b('{特徴|とくちょう}')+'</p>'+
+      '<div style="margin:4px 0 6px">・'+qr('普通の枝豆より',q)+b('甘み・うまみが強い')+'</div>'+
+      '<div style="margin:4px 0 16px">・'+b('香りが豊か')+'</div>'+
+      '<div style="margin:16px 0 4px;padding:12px;background:#fff;border-radius:10px;text-align:center">'+b('覚えよう！')+'<br>'+qr('だだちゃ豆 ＝ ',q)+b('{山形県|やまがたけん}・{鶴岡市|つるおかし}')+'</div></section>';
+    })() : q.id === 'sha-20261208-12-83' ? (() => {
     const b = v => '<strong style="font-family:system-ui,Hiragino Sans,sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr(v,q)+'</strong>';
     return '<section style="line-height:1.8;text-align:left">'+
       '<div style="font-family:system-ui,Hiragino Sans,sans-serif;font-size:1.2em;font-weight:800;text-align:center;line-height:1.9;margin:8px 0 18px;padding:12px;border:1px solid currentColor;border-radius:10px">'+qr('{五月雨|さみだれ}を',q)+'<br>'+qr('あつめて早し',q)+'<br>'+qr('{最上川|もがみがわ}',q)+'</div>'+
