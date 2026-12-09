@@ -477,7 +477,15 @@ function expHtml(q) {
   }
   if (!t && !im && !soundGuide) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  return '<div class="exp">' + (t ? qr(t, q) : '') + fig + soundGuide + '</div>';
+  const formatted = t && q.subject === '社会' && (t.includes('【日本三大急流と流れる県】') || t.startsWith('【ミニ新幹線とは？】'));
+  const body = formatted ? t.split('\n').map(line => {
+    if (!line) return '<div style="height:8px"></div>';
+    if (/^【.*】$/.test(line)) return '<div style="font-weight:900;margin-top:6px">'+qr(line,q)+'</div>';
+    if (line.startsWith('◆ ')) return '<div style="font-weight:900">'+qr(line,q)+'</div>';
+    if (line.includes('建設費') || line === '福島駅 ～ 新庄駅') return '<div style="font-weight:800">'+qr(line,q)+'</div>';
+    return '<div style="font-weight:500">'+qr(line,q)+'</div>';
+  }).join('') : (t ? qr(t,q) : '');
+  return '<div class="exp">' + body + fig + soundGuide + '</div>';
 }
 // 音の波の図：答えを先に示さないものだけ問題中にも表示する。
 const QUESTION_WAVE_IMAGES = {
