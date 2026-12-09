@@ -121,10 +121,28 @@
     RPG.persist();
     return { list: list.slice(0, remaining), reviews, reask: a.reviews.used, rpg: true };
   };
+  // ママ用：冒険を進めない学習でも通常のガチャ券報酬を受け取れる。
+  // 既存の冒険報酬と二重計上しない。解答IDはママの独立セーブに保持する。
+  function mamaStudyGain(q, ok, rid, S) {
+    if (!RPG.ok || !rid) return;
+    const g = C.ensureGacha(RPG.save);
+    const receipts = Array.isArray(g.mamaStudyReceipts) ? g.mamaStudyReceipts : [];
+    if (receipts.includes(rid)) return;
+    const gain = C.grantAnswer(RPG.save, { correct: !!ok, review: false, rid, ms: NOW() });
+    g.mamaStudyReceipts = receipts.concat(rid).slice(-3000);
+    RPG.lastGain = gain;
+    if (RPG.persist()) {
+      try { RPG.toastGain(gain); } catch (e) {}
+    }
+  }
   RPG.onAnswer = function (q, ok, rid, S) {
-    if (!S || !S.rpg || !RPG.ok) return;
+    if (!S || !RPG.ok) return;
+    const mama = /\/mama\.html$/.test(root.location.pathname) || PARAMS.get('mama') === '1';
+    if (mama && Array.isArray(C.ensureGacha(RPG.save).mamaStudyReceipts) && C.ensureGacha(RPG.save).mamaStudyReceipts.includes(rid)) return;
+    if (!S.rpg) { if (mama) mamaStudyGain(q, ok, rid, S); return; }
     const rv = q._rv, r = A.recordAnswer(RPG.save, { rid, kind: rv ? 'review' : 'basic', correct: !!ok, origin: rv && rv.origin, qid: q.id }, NOW());
-    if (r.dup || r.ignored) return;
+    if (r.dup) return;
+    if (r.ignored) { if (mama) mamaStudyGain(q, ok, rid, S); return; }
     if (!rv) S.lastOrigin = r.origin;
     RPG.lastGain = r.gain; RPG.persist();
     try { const shown = RPG.onGain && RPG.onGain(r.gain, { q, ok: !!ok, S }); if (!shown) RPG.toastGain(r.gain); } catch (e) { try { RPG.toastGain(r.gain); } catch (e2) {} }   // 正解の演出は rpg-boost.js。まちがい・わかんないは小さな表示
