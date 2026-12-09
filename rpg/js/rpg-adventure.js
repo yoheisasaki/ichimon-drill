@@ -2,9 +2,9 @@
 // 冒険（10基本回答＋復習）の進行。セーブデータを直接更新する。回答イベントは rid で重複を弾く
 (function (root, factory) {
   const isN = typeof module === 'object' && module.exports;
-  const m = factory(isN ? require('./rpg-data.js') : root.RPGData, isN ? require('./rpg-core.js') : root.RPGCore, isN ? require('./rpg-battle.js') : root.RPGBattle, isN ? require('./rpg-meta.js') : root.RPGMeta, isN ? require('./rpg-world.js') : root.RPGWorld);
+  const m = factory(isN ? require('./rpg-data.js') : root.RPGData, isN ? require('./rpg-core.js') : root.RPGCore, isN ? require('./rpg-battle.js') : root.RPGBattle, isN ? require('./rpg-meta.js') : root.RPGMeta, isN ? require('./rpg-world.js') : root.RPGWorld, isN ? require('./rpg-play.js') : root.RPGPlay);
   if (isN) module.exports = m; else root.RPGAdv = m;
-})(typeof self !== 'undefined' ? self : this, function (D, C, B, M, W) {
+})(typeof self !== 'undefined' ? self : this, function (D, C, B, M, W, P) {
   const UNIT = C.ADV_UNIT, EVENT_KEEP = 80;
 
   function routeAt(step) { return D.ROUTE[Math.min(step, D.ROUTE.length - 1)]; }
@@ -64,6 +64,7 @@
     const events = B.resolveAnswer(a.battle, { kind: ev.kind, correct: !!ev.correct });
     // 1問ごとの付与（EXP・コイン・コンボ・ガチャ券・落とし物）。冒険の清算では二重に足さない
     const gain = C.grantAnswer(save, { correct: !!ev.correct && !reviewDup, review: ev.kind !== 'basic', rid: ev.rid, job: a.hero.job, ms });
+    if (ev.correct && ev.kind === 'basic' && P && events.some(x => x.t === 'hero')) { const sp = P.special(a.battle, gain.combo); if (sp) events.push(sp); }   // ひっさつわざ（れんぞく正解5の倍数）
     const ag = a.gain = a.gain || { xp: 0, coin: 0, tickets: 0, drops: [], pets: [], best: 0 };
     ag.xp += gain.xp; ag.coin += gain.coin; ag.tickets += gain.tickets; ag.drops = ag.drops.concat(gain.drops); ag.best = Math.max(ag.best, gain.combo); if (gain.pet) ag.pets.push(gain.pet);
     if (ev.rid) { a.events[ev.rid] = 1; const k = Object.keys(a.events); if (k.length > EVENT_KEEP) delete a.events[k[0]]; }

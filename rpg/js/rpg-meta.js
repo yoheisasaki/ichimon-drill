@@ -2,9 +2,9 @@
 // 街・装備・店・鍛冶・転職・技設定・外見・図鑑・実績のロジック（DOM非依存。セーブデータを直接更新する）
 (function (root, factory) {
   const isN = typeof module === 'object' && module.exports;
-  const m = factory(isN ? require('./rpg-data.js') : root.RPGData, isN ? require('./rpg-core.js') : root.RPGCore, isN ? require('./rpg-battle.js') : root.RPGBattle, isN ? require('./rpg-world.js') : root.RPGWorld);
+  const m = factory(isN ? require('./rpg-data.js') : root.RPGData, isN ? require('./rpg-core.js') : root.RPGCore, isN ? require('./rpg-battle.js') : root.RPGBattle, isN ? require('./rpg-world.js') : root.RPGWorld, isN ? require('./rpg-play.js') : root.RPGPlay);
   if (isN) module.exports = m; else root.RPGMeta = m;
-})(typeof self !== 'undefined' ? self : this, function (D, C, B, W) {
+})(typeof self !== 'undefined' ? self : this, function (D, C, B, W, P) {
   const SELL_RATE = 0.25, ENH_COST_RATE = [0.10, 0.12, 0.15, 0.18, 0.21, 0.24, 0.27, 0.30], ENH_ORE = [10, 10, 20, 20, 30, 30, 40, 40];   // 強化の石（10倍の物差し）
   const NAME_MAX = 8;
 
@@ -23,6 +23,7 @@
     s.rewards = s.rewards || { titles: [], costumes: [], relics: [], lamp: false }; s.rewards.titles = s.rewards.titles || []; s.rewards.costumes = s.rewards.costumes || []; s.rewards.relics = s.rewards.relics || []; s.title = s.title || null;
     s.ending = s.ending || { seen: false }; s.chestView = s.chestView || {};
     C.migrateChests(s);
+    if (P) P.ensure(s);   // ゲームらしさの欄（れんぞく・スタンプ・リベンジ・かがやき）
     return s;
   }
 
