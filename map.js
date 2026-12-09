@@ -32,8 +32,9 @@
     var pts = []; (mapq && mapq.mark ? [byName[mapq.mark]] : []).forEach(function (f) { if (f) pts = pts.concat(geomPts(pr, f)); });
     if (opts.all) pts = [];
     var tohoku = ['青森県','岩手県','秋田県','宮城県','山形県','福島県'];
-    var regional = mapq && (!mapq.mark || mapq.mark === '最上川') && ['山形県','福島県'].indexOf(mapq.hl) >= 0 && tohoku.every(function(n){return !!mapData.bbox[n] && !!mapData.prefs[n];});
-    var v = regional ? view(mapData, pts, tohoku, 0.85, 1.12) : view(mapData, pts, hl, aspect, 1.6);
+    var markPref = mapq && byName[mapq.mark] && byName[mapq.mark].pref;
+    var regional = mapq && (tohoku.indexOf(mapq.hl) >= 0 || (Array.isArray(markPref) && markPref.some(function(n){return tohoku.indexOf(n) >= 0;}))) && tohoku.every(function(n){return !!mapData.bbox[n] && !!mapData.prefs[n];});
+    var v = regional ? view(mapData, pts, tohoku, 1.05, 1.10) : view(mapData, pts, hl, aspect, 1.6);
     if (opts.all || opts.overview) v = [0, 0, mapData.viewBox[2], mapData.viewBox[3]];
     container.innerHTML = '';
     var svg = el('svg', { viewBox: v.join(' '), width: '100%', style: 'display:block;border-radius:16px;background:#dff0fb', role: 'img', 'aria-label': '地図' });
@@ -41,14 +42,13 @@
     var land = el('g', { fill: '#cfe8c0', stroke: '#6aa56a', 'stroke-width': 1.2, 'stroke-linejoin': 'round' }, svg);
     var hlPath = [];
     Object.keys(mapData.prefs).forEach(function (n) {
-      if (regional && !opts.overview && !opts.all && tohoku.indexOf(n) < 0) return;
       var p = el('path', { d: mapData.prefs[n], 'vector-effect': 'non-scaling-stroke', 'fill-rule': 'evenodd' }, land);
       if (hl.indexOf(n) >= 0) hlPath.push(mapData.prefs[n]);
     });
     hlPath.forEach(function (d) {
       el('path', { d: d, fill: '#f0a830', stroke: '#111', 'stroke-width': 3, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }, svg);
     });
-    var sz = opts.all ? 2.2 : v[2] * 0.05;
+    var sz = opts.all ? 2.2 : v[2] * (regional ? 0.035 : 0.05);
     marks.forEach(function (f) {
       if (!f) return;
       var P = geomPts(pr, f);
