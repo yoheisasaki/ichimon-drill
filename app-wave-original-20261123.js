@@ -1172,6 +1172,19 @@ function showAnswerFeedback(q, ok, skipped) {
         renderMap(drawing,md,ft.filter(f=>f.name!==city).concat(mark),{hl:loc[0],mark:city},{aspect:1.35});
       }).catch(()=>{drawing.textContent='地図を読み込めませんでした。';});
     }
+    // 磐梯山の3問：答え合わせ後に福島県内の山と猪苗代湖の位置を表示。
+    if (q.subject === '社会' && (answer === '磐梯山' || question.includes('磐梯山'))) {
+      const box=document.createElement('section');
+      box.style.cssText='background:white;border-radius:12px;padding:10px;margin:12px 0;color:#173e65;text-align:center';
+      const title=document.createElement('strong'); title.style.cssText='font-family:system-ui,sans-serif;font-weight:800';
+      title.innerHTML=qr('{磐梯山|ばんだいさん}の位置（福島県）',q); box.appendChild(title);
+      const drawing=document.createElement('div'); box.appendChild(drawing);
+      const legend=document.createElement('div'); legend.style.cssText='font-family:system-ui,sans-serif;font-size:14px;font-weight:700';
+      legend.innerHTML=qr('{猪苗代湖|いなわしろこ}の北にある山だよ。',q); box.appendChild(legend);
+      const exp=detail.querySelector('.exp');
+      if(exp) exp.insertBefore(box,exp.querySelector('figure')); else detail.querySelector('.quiz-feedback-detail').insertBefore(box,detail.querySelector('#quiz-next-question'));
+      loadMaps().then(([md,ft])=>{if(box.isConnected)renderMap(drawing,md,ft,{hl:'福島県',mark:'磐梯山'},{aspect:1.35});}).catch(()=>{drawing.textContent='地図を読み込めませんでした。';});
+    }
     // 東北の川は、解説にも川の位置と名前を表示する。
     const riverName = ['阿武隈川','最上川'].find(n => answer === n || question.includes(n));
     if (q.subject === '社会' && riverName) {
