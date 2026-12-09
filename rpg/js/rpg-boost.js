@@ -206,8 +206,8 @@
   function gachaCard(r, i) {
     const t = r.tier || 'N', tag = r.dup ? '<i class="tag dup">ダブり</i>' : '<i class="tag new">NEW!</i>';
     const pw = r.dup ? '<span class="q">かさね +' + r.stack + '<br>パワーアップ！</span>' : '<span class="pw">つよさ ' + (r.delta > 0 ? '↑+' + fmt(r.delta) : fmt(r.pw)) + '</span>';
-    return '<div class="gc" style="--tc:' + (TC[t] || TC.N) + ';--cd:' + Math.min(900, 200 + i * 60) + 'ms"><div class="r1">' + rarityTag(t) + tag + '</div><div class="r2">' + itemIcon(r.item) + '<span class="nm">' + esc(r.name) + '</span></div>' + pw +
-      (r.over ? '<small>ランクアップ！</small>' : r.equipped ? '<small>そうびしたよ</small>' : '') + (r.pet ? '<small>たまごに であった！</small>' : '') + '</div>';
+    return '<div class="gc' + (r.shiny ? ' shiny' : '') + '" style="--tc:' + (TC[t] || TC.N) + ';--cd:' + Math.min(900, 200 + i * 60) + 'ms"><div class="r1">' + rarityTag(t) + tag + '</div><div class="r2">' + itemIcon(r.item) + '<span class="nm">' + esc(r.name) + '</span></div>' + pw +
+      (r.shiny ? '<small class="shiny">✨ かがやき版！</small>' : '') + (r.over ? '<small>ランクアップ！</small>' : r.equipped ? '<small>そうびしたよ</small>' : '') + (r.pet ? '<small>たまごに であった！</small>' : '') + '</div>';
   }
   const gSortAsc = list => list.slice().sort((a, b) => (TI[a.tier] || 0) - (TI[b.tier] || 0) || (a.delta || 0) - (b.delta || 0));
   // ガチャマシン（自作のSVG）：透明ドームにいろいろな色のカプセル・ハンドル・取り出し口
@@ -290,14 +290,14 @@
         if (ti >= 2) rays.classList.add('on'); cur.tTier = Math.round(performance.now() - t0);
         snd(ti >= 3 ? 'ssr' : ti === 2 ? 'rare' : 'kira'); if (ti >= 3) flashAt(true);
         if (ti >= 2 && !rm) { const h = confetti(ti === 4 ? 44 : ti === 3 ? 30 : 14, '50%', 330, ti === 4 ? 240 : 190, 120), w = doc.createElement('div'); w.innerHTML = h; while (w.firstChild) fx.appendChild(w.firstChild); }
-        q('#gTop').innerHTML = '<div class="gtier" style="position:absolute;left:0;right:0;top:56px">' + ttl(esc(r.tier) + '！', ti >= 4 ? 'rb big' : ti === 3 ? 'ssr big' : ti === 2 ? 'sr big' : 'r big') + '</div>';
+        q('#gTop').innerHTML = '<div class="gtier" style="position:absolute;left:0;right:0;top:' + (r.shiny ? 4 : 56) + 'px">' + ttl(esc(r.tier) + '！', ti >= 4 ? 'rb big' : ti === 3 ? 'ssr big' : ti === 2 ? 'sr big' : 'r big') + (r.shiny ? '<div class="gshiny">✨ かがやき！ ✨</div>' : '') + '</div>';
         sc.at(rm ? 0 : 150, () => cap.classList.add('gone'));
       }
       function showCard() {
         const r = cur.r, col = TC[r.tier] || TC.N, same = !(r.to > r.from), dup = !!r.dup;
         const pwl = dup ? 'かさね +' + r.stack + (same ? '' : '　つよさ ' + fmt(r.from) + ' <i>▶</i><b id="gPw">' + fmt(r.from) + '</b>') : same ? 'つよさ ' + fmt(r.to) + '（そうびは そのまま）' : 'つよさ ' + fmt(r.from) + ' <i>▶</i><b id="gPw">' + fmt(r.from) + '</b>';
-        q('#gCard').innerHTML = '<div class="gcard" style="--tc:' + col + '"><div class="r1">' + rarityTag(r.tier) + (dup ? '<i class="tag dup">かさね</i>' : '<i class="tag new">NEW!</i>') + '</div><div class="im">' + itemIcon(r.item) + '</div><div class="nm">' + esc(r.name) + '</div><div class="pwl">' + pwl + '</div>' +
-          (r.over ? '<div class="sub">ランクアップ！</div>' : r.equipped ? '<div class="sub">そうびしたよ！</div>' : '') + (r.pityHit ? '<div class="sub">てんじょう ボーナス！</div>' : '') + (r.pet ? '<div class="sub">たまごに であった！</div>' : '') + '</div>';
+        q('#gCard').innerHTML = '<div class="gcard' + (r.shiny ? ' shiny' : '') + '" style="--tc:' + col + '"><div class="r1">' + rarityTag(r.tier) + (dup ? '<i class="tag dup">かさね</i>' : '<i class="tag new">NEW!</i>') + '</div><div class="im">' + itemIcon(r.item) + '</div><div class="nm">' + esc(r.name) + '</div><div class="pwl">' + pwl + '</div>' +
+          (r.shiny ? '<div class="sub shiny">✨ かがやき版！ 色ちがいが ずかんに のったよ</div>' : '') + (r.over ? '<div class="sub">ランクアップ！</div>' : r.equipped ? '<div class="sub">そうびしたよ！</div>' : '') + (r.pityHit ? '<div class="sub">てんじょう ボーナス！</div>' : '') + (r.pet ? '<div class="sub">たまごに であった！</div>' : '') + '</div>';
         const pw = q('#gPw'); if (pw) countTo(pw, r.from, r.to, 250, 800, sc);
       }
       function showAll() {

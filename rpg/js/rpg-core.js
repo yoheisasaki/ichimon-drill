@@ -230,6 +230,7 @@
       const forced = !fix && g.pity >= PITY_AT && TIER_IDX[rolled] < 3, tier = fix || (forced ? 'SSR' : rolled);
       const p = pullGacha(save, rng, { slot, tier }), r = gainGear(save, p.id), ti = TIER_IDX[p.tier];
       if (g.pulls % 5 === 0) { save.life = save.life || {}; save.life.food = (+save.life.food || 0) + 1; r.food = 1; }   // 5回ごとにペットのエサ
+      if (ti >= 3 && !r.newBest) { const sh = ((save.play = save.play || {}).shiny = save.play.shiny || {}); r.shiny = true; r.shinyFirst = !sh[p.id]; sh[p.id] = (sh[p.id] || 0) + 1; }   // 上限で強くならない SSR・UR は「かがやき版」（見た目の色違い・図鑑に記録）
       r.over = p.over; r.no = g.pulls; r.pityHit = forced; g.pity = ti >= 3 ? 0 : g.pity + 1;
       if (ti >= 2 && rng() < 0.05) r.pet = discoverPet(save, 'gacha');
       results.push(r);

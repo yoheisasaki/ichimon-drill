@@ -189,7 +189,7 @@
   RPG.homeBonus = function () {
     if (!RPG.ok) return '';
     const g = C.ensureGacha(save()), un = C.untilNext(save()), b0 = bonusState();
-    const row = `<button class="rs-bonusrow gacha" id="rsGachaRow"><span class="rs-bicon" aria-hidden="true">🎟</span><span class="rs-brt"><b>ガチャ券 ${g.tickets}枚</b><small>あと${un.ticket}問でもう1枚・あと${un.chest}問で宝箱</small></span></button>`;
+    const row = `<button class="rs-bonusrow gacha" id="rsGachaRow"><span class="rs-bicon" aria-hidden="true">🎟</span><span class="rs-brt"><b>ガチャ券 ${g.tickets}枚</b><small class="rs-gnext"><span>あと${un.ticket}問でもう1枚</span><span>あと${un.chest}問で宝箱</span></small></span></button>`;
     return row + (b0.chests > 0 ? RPG.homeBonusChest() : '');
   };
   RPG.homeBonusChest = function () {
@@ -264,6 +264,7 @@
   };
 
   const VIEWS = {}, AFTER = {};
+  RPG.screenKit = { VIEWS, AFTER, ROOT_OF, PARENT, frame: (...a) => frame(...a), heroCv: (...a) => heroCv(...a), paintHeroes: (...a) => paintHeroes(...a), rerender: () => rerender(), go: (...a) => go(...a) };   // rpg-play-ui.js が画面を足すための口
 
 
   // ---------- マイワールド（ペット8種類、最大3匹同行、探検） ----------

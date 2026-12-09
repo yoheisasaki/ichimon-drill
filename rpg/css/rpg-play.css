@@ -1,0 +1,57 @@
+/* ゲームらしさ：ダメージ表示・HPゲージ・れんぞく・宝箱・スタンプ帳・じまんカード・かがやき */
+#funToasts{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;width:auto;height:auto;color:inherit;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147483000;display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.fun-toast{max-width:min(92vw,520px);padding:10px 18px;border-radius:999px;background:#1f3157;border:3px solid #e6c46e;color:#fff;font-weight:900;font-size:20px;line-height:1.3;box-shadow:0 6px 18px rgba(0,0,0,.35);animation:funToast 2.1s ease both;text-align:center}
+.fun-toast.revenge{background:#7a1f2b;border-color:#ffd166;font-size:24px}
+.fun-toast.gold{background:#6b4d00;border-color:#ffe08a}
+.fun-toast.chest{background:#1d5b3a}
+@keyframes funToast{0%{opacity:0;transform:translateY(-14px) scale(.9)}12%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+
+/* ホーム */
+.fun-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#1f3157;border:2px solid #394a85;color:#fff;text-align:left;font:inherit}
+.fun-line{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 2px;padding:6px 10px;border-radius:10px;background:rgba(255,157,77,.14);border:1px solid #ff9d4d;font-size:13px;font-weight:800;color:#fff;line-height:1.4;gap:4px 10px}
+.fun-line span{white-space:nowrap}.fun-line i{font-style:normal;font-weight:700;color:#cfe0ff}.fun-line i.ok{color:#9ff0b4}
+.rs-bonusrow.gacha .rs-brt{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.rs-bonusrow.gacha .rs-gnext{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;font-weight:700;color:#cfe0ff}
+.rs-bonusrow.gacha .rs-gnext span{white-space:nowrap}
+.fun-row.chest.ready{border-color:#ffd166;background:linear-gradient(#5a3f00,#2f2200);cursor:pointer;animation:funPulse 1.6s ease-in-out infinite}
+.fun-row.chest.wait{opacity:.92}
+.fun-ic{font-size:26px}
+.fun-t{display:flex;flex-direction:column;flex:1;min-width:0}
+.fun-t b{font-size:17px}
+.fun-t small{font-size:12px;color:#cfe0ff;line-height:1.4}
+.fun-go{background:#ffd166;color:#4a3200;font-weight:900;border-radius:999px;padding:6px 14px}
+@keyframes funPulse{50%{box-shadow:0 0 14px #ffd166}}
+
+/* スタンプ帳 */
+.fun-head b{font-size:20px}
+.fun-units{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fun-unit{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:10px;background:#1b2a55;border:2px solid #34457e;color:#fff;min-width:0}
+.fun-unit b{font-size:14px;line-height:1.3;word-break:break-all}
+.fun-unit small{font-size:12px;color:#b8c7ee}
+.fun-unit.gold{border-color:#ffd166;background:linear-gradient(#4b3a08,#23190a)}
+.fun-dots{display:flex;gap:5px;align-items:center}
+.fun-dot{width:18px;height:18px;border-radius:50%;border:2px dashed #5a6aa0;box-sizing:border-box}
+.fun-dot.on{background:#e5483b;border:2px solid #ffb3a9}
+.fun-dot.gold{margin-left:4px;border-color:#8a7430}
+.fun-dot.gold.on{background:radial-gradient(circle at 35% 30%,#fff3b0,#e6b422 60%,#9a7410);border-color:#ffe08a;box-shadow:0 0 8px #ffd166}
+
+/* じまんカード */
+.fun-cardwrap{display:flex;flex-direction:column;gap:10px;align-items:center}
+.fun-card{width:100%;max-width:420px;height:auto;aspect-ratio:3/4;border-radius:10px;background:#101c40}
+.fun-nick{width:100%;max-width:420px;box-sizing:border-box;padding:10px;font-size:16px;border-radius:8px;border:2px solid #394a85}
+.fun-hide{position:absolute;left:-9999px;top:0;width:300px;height:300px;overflow:hidden}
+
+/* かがやき */
+.fun-shiny{outline:2px solid #ffd166}
+.fun-shiny img.rs-ic{filter:hue-rotate(150deg) saturate(1.6) brightness(1.15) drop-shadow(0 0 4px #ffe08a)!important}
+.fun-shiny-tag{background:linear-gradient(90deg,#ff7ac8,#ffd166,#6df0ff)!important;color:#2a1a00!important}
+.bst .gcard.shiny .im img,.bst .gc.shiny img{filter:hue-rotate(150deg) saturate(1.6) brightness(1.15) drop-shadow(0 0 6px #ffe08a)}
+.bst .gcard.shiny{box-shadow:0 0 24px #ffd166,0 0 48px rgba(109,240,255,.6)}
+.bst .sub.shiny,.bst .gc small.shiny{color:#fff3b0;font-weight:900;text-shadow:0 0 8px #ffb400}
+.bst .gshiny{margin-top:0;font-family:var(--hf);font-size:28px;color:#fff3b0;text-shadow:0 0 14px #ff9d00,0 0 4px #fff;animation:bstSlam 520ms .25s ease-out both}
+
+@media (prefers-reduced-motion:reduce){
+  .fun-toast{animation:none}
+  .fun-row.chest.ready{animation:none}
+  .bst .gshiny{animation:none}
+}

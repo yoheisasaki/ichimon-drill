@@ -1729,6 +1729,7 @@ function now() {
 }
 function record(q, ok, picked, skipped) {
   const t = now(), day = t.slice(0,10), x = Object.assign({ w: 0, c: 0, s: 0, l: '', t: '' }, stats[q.id]);
+  const prevWrong = x.l === 'x';   // リベンジ判定：直前の結果が「まちがい」だったか（更新前に見る）
   // 後日確認の期限が来ていれば、今回の正解で「復習完了」。
   // 期限より前に何度正解しても確認済みとはしない。
   const verifying = x.w > 0 && x.s >= MASTER && !x.verified && !!checkDay(x) && day >= checkDay(x);
@@ -1751,7 +1752,7 @@ function record(q, ok, picked, skipped) {
   if (window.RPG && RPG.lifeSync) RPG.lifeSync(stats,day,todaySolved());
   // ママ・風助とも、正解した1問につきペットのエサ購入ポイントを1付与。
   if (ok && window.RPG && RPG.earnFoodPoint) RPG.earnFoodPoint(row.rid);
-  if (window.RPG) RPG.onAnswer(q, ok, row.rid, S);
+  if (window.RPG) RPG.onAnswer(q, ok, row.rid, S, { prevWrong });
   refreshAnsweredProgress();
 }
 let sending = false;
