@@ -969,7 +969,14 @@ function expHtml(q) {
   }
   if (!t && !im && !soundGuide && !basinCompare) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  const haikuText = ['sha-20261208-12-09','sha-20261208-12-22','sha-20261208-12-37'].includes(q.id) ? (() => {
+  const haikuText = q.id === 'sha-20261208-12-33' ? (() => {
+    const b = v => '<strong style="font-family:system-ui,Hiragino Sans,sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr(v,q)+'</strong>';
+    return '<section style="line-height:1.9;text-align:left;font-weight:400"><p style="margin:4px 0 14px">'+b('{会津若松城|あいづわかまつじょう}')+qr('の別名は',q)+b('{鶴ヶ城|つるがじょう}')+qr('だよ。',q)+'</p><div style="margin:8px 0">'+b('お城と県名をセットで覚えよう！')+'</div>'+[
+      ['{鶴ヶ城|つるがじょう}（会津若松城）','{福島県|ふくしまけん}'],
+      ['{松本城|まつもとじょう}','{長野県|ながのけん}'],
+      ['{姫路城|ひめじじょう}','{兵庫県|ひょうごけん}']
+    ].map(([name,pref])=>'<div style="margin:8px 0;padding:8px 10px;background:#fff;border-radius:8px">'+b(name)+'<br>→ '+b(pref)+'</div>').join('')+'</section>';
+  })() : ['sha-20261208-12-09','sha-20261208-12-22','sha-20261208-12-37'].includes(q.id) ? (() => {
     const b = v => '<strong style="font-family:system-ui,Hiragino Sans,sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr(v,q)+'</strong>';
     return '<section style="line-height:1.8;text-align:left">'+
       '<p style="margin:6px 0 16px">'+b('だだちゃ豆とは？')+'<br>'+qr('{山形県|やまがたけん}の{鶴岡市|つるおかし}の{特産品|とくさんひん}で、',q)+b('{枝豆|えだまめ}の一種')+qr('だよ。',q)+'</p>'+
