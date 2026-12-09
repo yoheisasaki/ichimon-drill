@@ -148,7 +148,9 @@
     if (!rv) S.lastOrigin = r.origin;
     RPG.lastGain = r.gain; RPG.persist();
     try { if (RPG.fun) RPG.fun.after(r, ok, hp0); } catch (e) { if (root.console) console.error('fun.after', e); }   // 正誤画面の HP ゲージ・ダメージ数字用
-    try { const shown = RPG.onGain && RPG.onGain(r.gain, { q, ok: !!ok, S }); if (!shown) RPG.toastGain(r.gain); } catch (e) { try { RPG.toastGain(r.gain); } catch (e2) {} }   // 正解の演出は rpg-boost.js。まちがい・わかんないは小さな表示
+    const gainShow = () => { try { const shown = RPG.onGain && RPG.onGain(r.gain, { q, ok: !!ok, S }); if (!shown) RPG.toastGain(r.gain); } catch (e) { try { RPG.toastGain(r.gain); } catch (e2) {} } };
+    // 正解は「せいかい！」と同時に斬る絵を見せたいので、経験値の演出は斬り終わり（約1秒）まで待つ。まちがいはすぐ小さく出す
+    if (ok && S.rpg && !reduceMotion()) setTimeout(gainShow, 1000); else gainShow();   // 正解の演出は rpg-boost.js。まちがい・わかんないは小さな表示
     const st = RPG.save.active && RPG.save.active.battle.status;
     const final = !!ok && S.idx === S.queue.length - 1;   // 最後の問題の正解：結果画面へ移る前の短い最終演出（0.5秒以内）
     RPG.play(r.events, { correct: !!ok, review: !!rv, killed: !!ok && st === 'won' && r.events.some(e => e.t === 'hero'), retreated: st === 'retreat' && r.events.some(e => e.t === 'enemy'), final });
@@ -183,12 +185,8 @@
     if (!S || !S.rpg || !RPG.ok || !RPG.save || !RPG.save.active) return '';
     const a = RPG.save.active;
     const n = Math.min(A.UNIT, a.basic.n);
-    const enemy = D.ENEMIES[a.enemyId];
-    const hp = a.battle && a.battle.enemy ? Math.max(0, Math.ceil(a.battle.enemy.hp)) : null;
-    const max = a.battle && a.battle.enemy ? Math.ceil(a.battle.enemy.maxHp) : null;
-    return '<div class="quiz-rpg-progress" style="margin:14px auto;padding:12px 16px;background:#1f3157;border:2px solid #dab965;border-radius:13px;color:#fff;font-size:16px;line-height:1.65;text-align:center;max-width:460px">' +
+    return '<div class="quiz-rpg-progress" style="margin:8px auto;padding:6px 14px;background:#1f3157;border:2px solid #dab965;border-radius:12px;color:#fff;font-size:15px;line-height:1.4;text-align:center;max-width:460px">' +
       '⚔️ 冒険 ' + n + ' / ' + A.UNIT + '問' +
-      (enemy ? '<div>敵：' + esc(enemy.name) + (hp !== null && max !== null ? '　HP ' + hp + ' / ' + max : '') + '</div>' : '') +
       '</div>';
   };
   RPG.progressNote = function () { const a = RPG.ok && RPG.save.active; return a && a.basic.n > 0 && a.basic.n < A.UNIT ? { n: a.basic.n, unit: A.UNIT } : null; };
@@ -196,11 +194,13 @@
   // ---------- 下端の冒険帯 ----------
   // 見るだけの小さな舞台。状態（戦闘・経験値・報酬）は回答処理（RPG.onAnswer→A.recordAnswer）が一度だけ確定する。ここは確定済みの結果を絵にするだけで、
   // 演出の途中や終了で何も加算しない。演出を省いても（キューを捨てても）、最後は確定状態（syncView）へ戻る。計画は rpg-strip.js（純関数）
-  const SCALE = 2;   // 論理1ドット = CSS 2px（帯の高さは CSS 44px = 22ドット）
+  let SCALE = 2;   // 論理1ドット = CSS 2px（帯の高さは CSS 44px = 22ドット）
   const STRIP_FXS = 1, STRIP_DS = 2;   // 帯：2×2ドットを1つにまとめ、1ドット＝canvas 1px。整数倍・補間なし
   const REWARD_FXS = 2;   // 報酬画面：エフェクト1ドット＝canvas 2px
   const ST = root.RPGStrip, TT = ST.T;
   const fxLive = [];
+  const BIG_DOT = 4, BIG_H = 36;   // 正解画面の大きな戦闘帯：1ドット=CSS 3px（canvas 2px/ドットを引き伸ばす）、高さ34ドット
+  const POP_MS = 800;
   const LAB_MAX = 72, REACH = 13, PAIR_GAP = 15;   // 地域名の最大幅(CSS px)／踏み込み量(ドット)／主人公と敵の中心の半距離(ドット。中心距離＝30ドット＝60CSS px)
   // 画像が枠（CSS px）に収まらないとき、縮小率を返す（収まるなら1）。192pxボスの帯・報酬画面用
   function fitScale(im, maxW, maxH) { if (!im) return 1; return Math.min(1, maxW ? maxW / im.width : 1, maxH ? maxH / im.height : 1); }
@@ -212,7 +212,7 @@
     return '<div class="rpg-strip" aria-hidden="true"><span class="life-followers life-strip-pets">'+companions+'</span></div>';
   };
   // 帯の canvas は学習中ずっと同じものを使い回す（次問でも作り直さない。mount で新しい枠へ付け替えるだけ）
-  let cv = null, ctx = null, W = 0, H = 0, raf = 0, animating = false, breath = 0, breathT = 0, textT = 0, bgCache = null, queue = [], running = null, layout = null;
+  let bigMode = false, cv = null, ctx = null, W = 0, H = 0, raf = 0, animating = false, breath = 0, breathT = 0, textT = 0, bgCache = null, queue = [], running = null, layout = null;
   const view = { ready: false, eHp: 0, eMax: 1, gone: false, retreat: false, bgOff: 0, text: null, textEnd: 0 };   // いま見えている状態（確定状態に追いつく）
   const nowMs = () => (root.performance ? root.performance.now() : Date.now());
   // 見た目だけの「次の敵」：本物の敵を倒したあと（戦闘は確定済み）、同じ地域の敵が右から歩いてきて、答えるたびに主人公が殴る。
@@ -279,34 +279,59 @@
     const shadow = (x, w) => { ctx.fillStyle = 'rgba(20,28,60,.32)'; ctx.beginPath(); ctx.ellipse(x, gy + 0.5, w, 1.6, 0, 0, 7); ctx.fill(); };
     shadow(hx, 9);
     const ce = cosm && view.gone ? cosm : null;
-    const ho = { job: si.job, costume: si.costume, weaponId: si.weaponId, use: 'strip', pose: ST.poseOf(o.pose || (view.gone && !ce ? 'win' : 'idle'), o.step), x: hx, groundY: gy - bo, tint: view.retreat ? '#8a90a8' : null, guard: o.guard || si.guard, outline: '#141a3c' };
+    const ho = { scale: bigMode ? 2 : 1, job: si.job, costume: si.costume, weaponId: si.weaponId, use: 'strip', pose: ST.poseOf(o.pose || (view.gone && !ce ? 'win' : 'idle'), o.step), x: hx, groundY: gy - bo, tint: view.retreat ? '#8a90a8' : null, guard: o.guard || si.guard, outline: '#141a3c' };
     if (SP.drawHeroLayered(ctx, ho) === 'wait' && ho.pose !== 'idle') SP.drawHeroLayered(ctx, Object.assign({}, ho, { pose: 'idle' }));   // 読込中のポーズがあっても主人公を消さない（待機の絵で代用）
     layout = { bar: null, enemyH: 0 };
     if (!view.gone || o.ealpha > 0 || ce) {
       const eid = ce ? ce.id : si.enemyId, eboss = ce ? false : si.boss, ehp = ce ? ce.hp : view.eHp, emax = ce ? ce.max : view.eMax;
-      const im = SP.IMGS['enemy_' + eid + '_strip'], fs = fitScale(im, 0, 32), eh = im ? Math.round(im.height * fs) : 24;
+      const im = SP.IMGS['enemy_' + eid + '_strip'], fs = fitScale(im, 0, 32) * (bigMode ? 2 : 1), eh = im ? Math.round(im.height * fs) : 24;
       ctx.save(); if (o.ealpha != null) ctx.globalAlpha = Math.max(0, o.ealpha);
       shadow(ec, 11); SP.drawEnemy(ctx, eid, eboss, ec - 7, gy - (breath && !animating ? 0 : 0.5), { img: 'strip', tint: o.eflash ? '#fff' : null, outline: '#141a3c', scale: fs });
       ctx.restore();
       // 敵の頭上の体力バー：幅30×高さ3（CSS px）。残りは長さで分かる（色だけに頼らない）
-      const frac = Math.max(0, Math.min(1, ehp / emax)), fill = ehp <= 0 ? 0 : ehp >= emax ? 30 : Math.min(29, Math.max(1, Math.round(30 * frac))), bx = Math.round(ec * SCALE - 15), by = Math.max(3, gy * SCALE - eh - 7);
-      css(() => { if (o.ealpha != null) ctx.globalAlpha = Math.max(0, o.ealpha); ctx.fillStyle = '#141a3c'; ctx.fillRect(bx - 1, by - 1, 32, 5); ctx.fillStyle = '#eceaf6'; ctx.fillRect(bx, by, 30, 3); ctx.fillStyle = frac > .5 ? '#2fb85a' : frac > .25 ? '#f0b429' : '#e5484d'; ctx.fillRect(bx, by, fill, 3); });
-      layout = { bar: { x: bx, y: by, w: 30, h: 3, fill, outer: [32, 5] }, enemyH: eh };
+      const BW = bigMode ? 60 : 30, BH = bigMode ? 6 : 3, frac = Math.max(0, Math.min(1, ehp / emax)), fill = ehp <= 0 ? 0 : ehp >= emax ? BW : Math.min(BW - 1, Math.max(1, Math.round(BW * frac))), bx = Math.round(ec * SCALE - BW / 2), by = Math.max(3, gy * SCALE - eh - 7);
+      css(() => { if (o.ealpha != null) ctx.globalAlpha = Math.max(0, o.ealpha); ctx.fillStyle = '#141a3c'; ctx.fillRect(bx - 1, by - 1, BW + 2, BH + 2); ctx.fillStyle = '#eceaf6'; ctx.fillRect(bx, by, BW, BH); ctx.fillStyle = frac > .5 ? '#2fb85a' : frac > .25 ? '#f0b429' : '#e5484d'; ctx.fillRect(bx, by, fill, BH); });
+      layout = { bar: { x: bx, y: by, w: BW, h: BH, fill, outer: [BW + 2, BH + 2] }, enemyH: eh };
     }
-    if (o.proj) { const x = hx + 9 + (ec - 6 - hx - 9) * o.proj.p; SP.px(ctx, x, gy - 10, o.proj.col, 2); SP.px(ctx, x - 2, gy - 10, 'rgba(255,255,255,.7)', 1); }
+    if (o.proj) { const m = bigMode ? 2 : 1, x = hx + 9 * m + (ec - 6 - hx - 9 * m) * o.proj.p; SP.px(ctx, x, gy - 10 * m, o.proj.col, 2 * m); SP.px(ctx, x - 2 * m, gy - 10 * m, 'rgba(255,255,255,.7)', m); }
     if (o.still) { const im = SP.IMGS['fx_' + o.still.kind + '_strip']; if (im) { ctx.save(); ctx.globalAlpha = 0.9; ctx.imageSmoothingEnabled = false; const k = ctx.getTransform().a || 1, w = im.width / k, h = im.height / k, cc = o.still.hero ? hx : ec; ctx.drawImage(im, cc - w / 2, gy - h - 2, w, h); ctx.restore(); } }
     fxLive.forEach(f => { if (f.started()) f.blit(ctx, f.at === 'hero' ? hx : f.at === 'melee' ? ec - 17 : ec, f.at === 'enemy' ? gy - 6 : gy, STRIP_FXS, 1, STRIP_DS); });
     if (o.trail) {   // 命中の斬撃の軌跡：敵の体の上に1〜2コマ（剣が下向きでも当たったことが分かる）
       const c = o.trail.col, pts = o.trail.f === 0 ? [[-6, -14], [-4, -12], [-2, -10], [0, -8], [2, -6], [4, -4]] : [[-3, -11], [-1, -9], [1, -7]];
       pts.forEach(([x, y], i) => SP.px(ctx, ec + x, gy + y, i % 2 ? c[1] : c[0], 2));
     }
+    if (bigMode) {   // 正解画面の大きな帯：斬撃の線・ひっさつわざの全体の光・敵の頭上に飛ぶダメージ数字
+      if (o.slash) {
+        const q = o.slash, a = Math.max(0, 1 - q.p), x0 = ec - 6 + q.p * 3, y0 = gy - 18, x1 = ec + 6 + q.p * 3, y1 = gy - 2 + q.p * 2;
+        ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = a;
+        ctx.strokeStyle = q.big ? '#ffe27a' : '#cfe8ff'; ctx.lineWidth = q.big ? 5 : 4; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = q.big ? 2.2 : 1.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); ctx.restore();
+      }
+      if (o.glow > 0) {
+        css(() => {
+          const g = ctx.createRadialGradient(ec * SCALE, (gy - 10) * SCALE, 6, ec * SCALE, (gy - 10) * SCALE, W * SCALE * 0.62);
+          g.addColorStop(0, 'rgba(255,248,200,' + (0.7 * o.glow).toFixed(3) + ')'); g.addColorStop(0.45, 'rgba(255,214,90,' + (0.4 * o.glow).toFixed(3) + ')'); g.addColorStop(1, 'rgba(255,170,40,' + (0.28 * o.glow).toFixed(3) + ')');
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W * SCALE, H * SCALE);
+        });
+      }
+      const nw = nowMs(); view.pops = (view.pops || []).filter(p => nw - p.t0 < POP_MS);
+      view.pops.forEach(p => {
+        const k = Math.min(1, (nw - p.t0) / POP_MS), rise = 26 * (1 - Math.pow(1 - Math.min(1, k * 1.6), 2)), a = k < 0.6 ? 1 : 1 - (k - 0.6) / 0.4, sc = k < 0.14 ? 0.7 + k / 0.14 * (p.big ? 0.7 : 0.45) : (p.big ? 1.4 : 1.15);
+        css(() => {
+          ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.font = '900 ' + Math.round((p.big ? 26 : 20) * sc) + 'px "DotGothic16","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';
+          const x = Math.max(24, Math.min(W * SCALE - 24, p.x)), y = Math.max(22, p.y - rise);
+          ctx.lineJoin = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = '#141a3c'; ctx.strokeText(p.text, x, y);
+          ctx.fillStyle = p.big ? '#ffe27a' : '#fff'; ctx.fillText(p.text, x, y); ctx.restore();
+        });
+      });
+    }
     if (o.glint) { for (let i = 0; i < 4; i++) SP.px(ctx, hx + 9, gy - 14 + i * 1.5, '#fff', 1.5); SP.px(ctx, hx + 10.5, gy - 12.5, '#bfe6ff', 1.5); }   // 守りの盾の縁が一瞬光る（1回）
     if (o.heal) { SP.px(ctx, hx - 2, gy - 18, '#5be08a', 1); SP.px(ctx, hx - 3, gy - 17, '#5be08a', 3); SP.px(ctx, hx - 2, gy - 16, '#5be08a', 1); }
     // 左端の短い表示：ふだんは地域名。技名・「できた！」・立て直し中は短時間これに置き換える（高さは増やさない）
     const live = view.text && nowMs() < view.textEnd, txt = live ? view.text : (view.retreat ? '立て直し中' : si.regionName);
     css(() => {
-      ctx.font = FONT; ctx.textBaseline = 'middle'; let s = txt || '';
-      if (ctx.measureText(s).width > LAB_MAX) { while (s.length > 1 && ctx.measureText(s + '…').width > LAB_MAX) s = s.slice(0, -1); s += '…'; }
+      const LABM = bigMode ? 150 : LAB_MAX; ctx.font = FONT; ctx.textBaseline = 'middle'; let s = txt || '';
+      if (ctx.measureText(s).width > LABM) { while (s.length > 1 && ctx.measureText(s + "…").width > LABM) s = s.slice(0, -1); s += '…'; }
       const w = Math.ceil(ctx.measureText(s).width) + 10;
       ctx.fillStyle = live ? 'rgba(20,26,60,.82)' : 'rgba(20,26,60,.58)'; rrect(4, 4, w, 18, 6); ctx.fill();
       ctx.fillStyle = live ? '#ffe27a' : '#fff'; ctx.fillText(s, 9, 13.5);
@@ -329,8 +354,9 @@
     const box = root.document.querySelector('#quiz-feedback-screen .rpg-strip') || root.document.querySelector('.rpg-strip'); if (!box) return;
     if (!cv) { cv = root.document.createElement('canvas'); ctx = null; }
     box.appendChild(cv);
-    const bs = root.getComputedStyle(box), inner = box.clientWidth - (parseFloat(bs.paddingLeft) || 0) - (parseFloat(bs.paddingRight) || 0), w = Math.ceil(Math.max(100, inner) / SCALE), h = 22;
-    if (!ctx || w !== W || h !== H) { W = w; H = h; cv.width = W * SCALE; cv.height = H * SCALE; ctx = cv.getContext('2d'); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); bgCache = null; }
+    const bs = root.getComputedStyle(box), inner = box.clientWidth - (parseFloat(bs.paddingLeft) || 0) - (parseFloat(bs.paddingRight) || 0), big = !!(box.closest('#quiz-feedback-screen') && !box.closest('.quiz-hit-stage')), w = Math.ceil(Math.max(100, inner) / (big ? BIG_DOT : 2)), h = big ? BIG_H : 22;
+    bigMode = big; SCALE = big ? BIG_DOT : 2; if (big) cv.style.setProperty('height', Math.round(Math.max(100, inner) * h / w) + 'px'); else cv.style.removeProperty('height');
+    if (!ctx || w !== W || h !== H || cv.width !== w * SCALE) { W = w; H = h; cv.width = W * SCALE; cv.height = H * SCALE; ctx = cv.getContext('2d'); ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0); bgCache = null; }
     if (!view.ready) syncView();
     ensureCosm();
     warmPoses();
@@ -346,11 +372,13 @@
   function frameOf(sg, t, st, rm) {
     const dx = v => (rm ? 0 : v), p = Math.min(1, t / sg.d);
     if (sg.k === 'attack' || sg.k === 'skill') {
-      const [a, b, c, d] = sg.ph, e1 = a, e2 = a + b, e3 = a + b + c, r = {};
+      const lg = sg.ranged ? 7 : REACH, stay = sg.ranged && !bigMode, kb = sg.big ? 6 : bigMode ? 3.5 : 1.5, [a, b, c, d] = sg.ph, e1 = a, e2 = a + b, e3 = a + b + c, r = {};
       if (t < e1) { r.hdx = dx(-1 * t / a); r.pose = 'windup'; }
-      else if (t < e2) { const q = (t - e1) / b; r.hdx = sg.ranged ? 0 : dx(-1 + (REACH + 1) * q); r.pose = 'attack'; if (sg.ranged && !rm) r.proj = { p: q, col: sg.col || '#fff6c0' }; }
-      else if (t < e3) { r.hdx = sg.ranged ? 0 : dx(REACH); r.pose = 'attack'; r.edx = dx(1.5); r.eflash = sg.dmg > 0 && t < e2 + c * 0.4; if (sg.dmg > 0) r.trail = { f: t < e2 + c * 0.5 ? 0 : 1, col: sg.k === 'skill' ? ['#9ad8ff', '#fff'] : ['#fff', '#ffe27a'] }; if (sg.key) r.stillKey = true; }
-      else { const q = Math.min(1, (t - e3) / d); r.hdx = dx(sg.ranged ? 0 : REACH * (1 - q)); r.edx = dx(1.5 * (1 - q)); r.pose = 'idle'; }
+      else if (t < e2) { const q = (t - e1) / b; r.hdx = stay ? 0 : dx(-1 + (lg + 1) * q); r.pose = 'attack'; if (sg.ranged && !rm) r.proj = { p: q, col: sg.col || '#fff6c0' }; }
+      else if (t < e3) { r.hdx = stay ? 0 : dx(lg); r.pose = 'attack'; r.edx = dx(kb); r.eflash = sg.dmg > 0 && t < e2 + c * 0.4; if (sg.dmg > 0) r.trail = { f: t < e2 + c * 0.5 ? 0 : 1, col: sg.k === 'skill' ? ['#9ad8ff', '#fff'] : ['#fff', '#ffe27a'] }; if (sg.key) r.stillKey = true; }
+      else { const q = Math.min(1, (t - e3) / d); r.hdx = dx(stay ? 0 : lg * (1 - q)); r.edx = dx(kb * (1 - q)); r.pose = 'idle'; }
+      if (!rm && sg.dmg > 0 && t >= e2 - 20 && t < e2 + 190) r.slash = { p: (t - e2 + 20) / 210, big: !!sg.big };
+      if (sg.big) { const g = t < a ? t / a * 0.5 : t < e3 + 40 ? 1 : Math.max(0, 1 - (t - e3 - 40) / Math.max(1, sg.d - e3 - 40)); r.glow = rm ? (t >= e2 && t < e2 + 160 ? 0.6 : 0) : g; }
       return r;
     }
     if (sg.k === 'support') return { pose: t < 140 ? 'windup' : 'attack', heal: !sg.key && sg.heal > 0 && t > 140, stillKey: t > 140 };
@@ -395,6 +423,10 @@
     const si = sceneInfo(); if (!si) return;
     const fx = FXL ? (id => FXL.keyFor(id)) : null, at = FXL ? (k => FXL.AT[k]) : null, nameOf = id => (D.SKILLS[id] ? D.SKILLS[id].name : null);
     let segs = opt.correct === false ? (si.status === 'fight' || opt.retreated ? ST.planWrong(events, { final: !!opt.final, retreated: !!opt.retreated }) : []) : ST.plan(events, { review: !!opt.review, killed: !!opt.killed, retreated: !!opt.retreated, final: !!opt.final, ranged: ST.rangedOf(si.job, si.weaponId), fx, at, name: nameOf });
+    if (opt.correct !== false) events.filter(e => e.t === 'special' && e.dmg > 0).forEach(e => {   // ひっさつわざ：通常の斬りのあと、全体が光る大技（倒す演出の前に入れる）
+      const ph = [90, 100, 130, 170], sp = { k: 'attack', d: 490, ph, hitAt: 190, dmg: e.dmg, heal: 0, skill: null, key: null, at: null, ranged: false, big: true, text: 'ひっさつわざ！' };
+      const di = segs.findIndex(s => s.k === 'defeat' || s.k === 'retreat'); if (di < 0) segs.push(sp); else segs.splice(di, 0, sp); snd('skill');
+    });
     segs.forEach(s => { if (s.k === 'skill' || s.k === 'support') s.col = SP.JOB_COLOR[si.job] || '#ffd24a'; });
     if (!segs.length) return;
     if (opt.correct !== false) { segs = planCosm(si, segs, !!opt.final); if (segs.some(s => s.cosm && s.k === 'attack')) snd('attack'); }
@@ -409,7 +441,7 @@
     if (!running) {
       if (!queue.length) {
         syncView(); ensureCosm(); view.bgOff = Math.round(view.bgOff); drawStrip();
-        if (fxLive.length) { raf = requestAnimationFrame(tick); return; }
+        if (view.pops) view.pops = view.pops.filter(p => nowMs() - p.t0 < POP_MS); if (fxLive.length || (view.pops && view.pops.length)) { raf = requestAnimationFrame(tick); return; }
         animating = false; const rest = view.textEnd - nowMs();
         if (view.text && rest > 0) { clearTimeout(textT); textT = setTimeout(() => { if (ctx && !animating) drawStrip(); }, rest + 20); }
         return;
@@ -420,13 +452,13 @@
     if (!running.begun) { running.begun = true; segStart(sg, nowMs(), st, rm); }
     const t = Math.max(0, now - running.start), f = frameOf(sg, Math.min(t, sg.d), st, rm);
     // 命中の瞬間に敵の体力バーが減る（見た目だけ。確定値は回答処理で済んでいる）
-    if (!st.hit && (sg.k === 'attack' || sg.k === 'skill' || sg.k === 'support') && t >= sg.hitAt) { st.hit = true; if (sg.cosm) { if (cosm) cosm.hp = Math.max(0, cosm.hp - 1); } else if (sg.dmg > 0) view.eHp = Math.max(0, view.eHp - sg.dmg); }
+    if (!st.hit && (sg.k === 'attack' || sg.k === 'skill' || sg.k === 'support') && t >= sg.hitAt) { st.hit = true; if (bigMode && !sg.cosm && sg.dmg > 0 && layout) (view.pops = view.pops || []).push({ t0: nowMs(), text: '-' + sg.dmg, big: !!sg.big, x: layout.ex + 4, y: (layout.bar ? layout.bar.y : layout.H * 0.4) - 12 }); if (sg.cosm) { if (cosm) cosm.hp = Math.max(0, cosm.hp - 1); } else if (sg.dmg > 0) view.eHp = Math.max(0, view.eHp - sg.dmg); }
     if (sg.k === 'defeat' && sg.cosm) { if (f.gone) cosm = null; }
     else if (sg.k === 'defeat' && (f.gone || (sg.final && t >= sg.d))) { view.gone = true; view.eHp = 0; }
     if (f.retreat) view.retreat = true;
     if (st.bg != null) view.bgOff = st.bg0 + st.bg;
     let still = null; if (f.stillKey && sg.key && !st.fxOk && st.kind && SP.IMGS['fx_' + st.kind + '_strip']) still = { kind: st.kind, hero: FXL.AT[sg.key] === 'hero' };
-    drawStrip({ hdx: f.hdx, edx: f.edx, pose: f.pose, step: f.step, guard: f.guard, eflash: f.eflash, ealpha: f.ealpha, proj: f.proj, heal: f.heal, glint: f.glint, trail: f.trail, still });
+    drawStrip({ slash: f.slash, glow: f.glow, hdx: f.hdx, edx: f.edx, pose: f.pose, step: f.step, guard: f.guard, eflash: f.eflash, ealpha: f.ealpha, proj: f.proj, heal: f.heal, glint: f.glint, trail: f.trail, still });
     if (t >= sg.d) {
       if (!st.hit && sg.cosm) { if (cosm && sg.k === 'attack') cosm.hp = Math.max(0, cosm.hp - 1); }
       else if (!st.hit && sg.dmg > 0) view.eHp = Math.max(0, view.eHp - sg.dmg);

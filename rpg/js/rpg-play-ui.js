@@ -54,43 +54,34 @@
     if (P.syncChest(s) && RPG.persist) RPG.persist();
   };
 
-  // ---------- 正誤画面のこうげき表示（HPゲージ・ダメージ数字・ひっさつわざ） ----------
-  function hitHtml() {
-    const h = FUN.lastHit; if (!h) return '';
-    const anim = !h.shown && !reduce(); h.shown = true;
-    const p0 = Math.max(0, Math.min(100, h.hp0 / h.max * 100)), p1 = Math.max(0, Math.min(100, h.hp1 / h.max * 100));
-    const hit = h.ok && h.dmg > 0;
-    return '<div class="fun-hit' + (anim ? ' anim' : '') + (hit ? ' on' : '') + (h.sp ? ' sp' : '') + (h.killed ? ' kill' : '') + '" style="--p0:' + p0.toFixed(1) + '%;--p1:' + p1.toFixed(1) + '%" role="status">' +
-      '<div class="fun-en"><b>' + esc(h.name || '敵') + '</b>' + (h.boss ? '<i>ボス</i>' : '') + '</div>' +
-      '<div class="fun-bar"><i class="fun-lag"></i><i class="fun-fill"></i></div>' +
-      '<div class="fun-hp">HP ' + fmt(h.hp1) + ' / ' + fmt(h.max) + '</div>' +
-      (hit ? '<b class="fun-dmg">-' + fmt(h.dmg) + '</b>' : '') +
-      (h.sp ? '<div class="fun-sp">✨ ひっさつわざ！ ' + h.sp + 'れんぞく ✨</div>' : '') +
-      (h.killed && h.ok ? '<div class="fun-kill">たおした！</div>' : '') +
-      (!h.ok ? '<div class="fun-ouch">こうげきを うけた…… つぎは だいじょうぶ！</div>' : '') + '</div>';
-  }
-  const origProg = RPG.answerProgressHtml;
-  if (origProg) RPG.answerProgressHtml = function (S) { const base = origProg(S); return base ? hitHtml() + base : base; };
-
   // ---------- ホーム：れんぞく日数・あしたの宝箱 ----------
-  function homeRows() {
+  // れんぞく日数・おやすみ券・待ち状態の宝箱は、既存の「冒険のごほうび」カードの中に1行で入れる（別カードにしない）。
+  // 宝箱は「開けられる時」だけ目立つ1枚のカードにする
+  function streakLine() {
     if (!RPG.ok || !RPG.save) return '';
     const s = RPG.save; P.ensure(s); P.syncChest(s);
     const ms = NOW(), v = P.streakView(s, ms), cs = P.chestState(s, ms);
-    let sub;
-    if (v.doneToday) sub = 'きょうも できた！';
-    else if (v.days > 0) sub = v.restReady ? 'きのうは おやすみ券で つながったよ。きょう 1もん やろう' : 'きょう 1もん やると つづくよ';
-    else sub = s.play.streak.broke > 0 ? 'またここから！ 1もん やると スタート' : 'きょう 1もん やると スタート';
-    let h = '<div class="fun-row streak"><span class="fun-ic" aria-hidden="true">🔥</span><span class="fun-t"><b>' + v.days + '日 れんぞく</b><small>' + sub + (v.restAvail ? '　🛌おやすみ券 こんしゅう1回' : '　🛌おやすみ券 つかったよ') + '</small></span></div>';
-    if (cs === 'ready') h += '<button class="fun-row chest ready" id="funChest"><span class="fun-ic" aria-hidden="true">🎁</span><span class="fun-t"><b>あしたの宝箱が ひらけるよ！</b><small>きのう がんばったごほうび</small></span><span class="fun-go">あける</span></button>';
-    else if (cs === 'waiting') h += '<div class="fun-row chest wait"><span class="fun-ic" aria-hidden="true">🎁</span><span class="fun-t"><b>あしたの朝 ひらく宝箱</b><small>20問 がんばったね。あした あけよう</small></span></div>';
-    return h;
+    const st = v.doneToday ? '<i class="ok">✓</i>' : v.days > 0 ? '<i>→ きょう1もん</i>' : '<i>→ 1もんで</i>';
+    return '<div class="fun-line" role="status"><span>🔥 <b>' + v.days + '日 れんぞく</b> ' + st + '</span><span>🛌 おやすみ券 ' + (v.restAvail ? 'あり' : 'つかった') + '</span>' + (cs === 'waiting' ? '<span>🎁 あした ひらく</span>' : '') + '</div>';
+  }
+  function chestCard() {
+    if (!RPG.ok || !RPG.save) return '';
+    const s = RPG.save; P.ensure(s); P.syncChest(s);
+    if (P.chestState(s, NOW()) !== 'ready') return '';
+    return '<button class="fun-row chest ready" id="funChest"><span class="fun-ic" aria-hidden="true">🎁</span><span class="fun-t"><b>宝箱が ひらけるよ！</b><small>きのう がんばったごほうび</small></span><span class="fun-go">あける</span></button>';
   }
   const origBonus = RPG.homeBonus;
-  RPG.homeBonus = function () { return (origBonus ? origBonus() : '') + homeRows(); };
+  RPG.homeBonus = function () { return (origBonus ? origBonus() : '') + chestCard(); };
   const origBind = RPG.bindHomeTop;
   RPG.bindHomeTop = function () {
     if (origBind) origBind();
+    try {
+      if (!doc.querySelector('.fun-line')) {
+        const line = streakLine(), visit = doc.querySelector('.rs-visit-reward');
+        if (line && visit) { const p = visit.querySelector('p'); if (p) p.insertAdjacentHTML('afterend', line); else visit.insertAdjacentHTML('beforeend', line); }
+        else if (line) { const g = doc.getElementById('rsGachaRow'); if (g) g.insertAdjacentHTML('beforebegin', line); }
+      }
+    } catch (e) { if (root.console) console.error('fun.streakLine', e); }
     const b = doc.getElementById('funChest'); if (!b) return;
     b.onclick = () => {
       const r = P.openMorningChest(RPG.save, NOW()); if (!r) return;

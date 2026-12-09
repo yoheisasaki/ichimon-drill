@@ -6,38 +6,13 @@
 .fun-toast.chest{background:#1d5b3a}
 @keyframes funToast{0%{opacity:0;transform:translateY(-14px) scale(.9)}12%{opacity:1;transform:none}85%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
 
-/* 正誤画面：てきの HP ゲージ */
-.fun-hit{position:relative;margin:12px auto 0;max-width:460px;padding:10px 14px 12px;border-radius:13px;background:#14214a;border:2px solid #dab965;color:#fff;overflow:hidden}
-.fun-en{display:flex;gap:8px;align-items:center;justify-content:center;font-size:17px}
-.fun-en i{font-style:normal;font-size:12px;background:#b3261e;border-radius:6px;padding:1px 6px}
-.fun-bar{position:relative;height:18px;margin:6px 0 2px;background:#0a1230;border-radius:9px;overflow:hidden;border:2px solid #394a85}
-.fun-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:7px}
-.fun-fill{width:var(--p1);background:linear-gradient(#ff8f6b,#e5483b)}
-.fun-lag{width:var(--p1);background:#fff3c4}
-.fun-hp{text-align:center;font-size:14px;font-weight:800;color:#cfe0ff}
-.fun-dmg{position:absolute;right:14px;top:-30px;font-size:34px;font-weight:900;color:#ffd166;text-shadow:0 2px 0 #7a3b00,0 0 8px #000;pointer-events:none}
-.fun-sp{margin-top:6px;text-align:center;font-weight:900;font-size:20px;color:#fff5b0;text-shadow:0 0 10px #ff9d00}
-.fun-kill{margin-top:4px;text-align:center;font-weight:900;font-size:18px;color:#8dffb0}
-.fun-ouch{margin-top:4px;text-align:center;font-size:14px;color:#cfe0ff}
-.fun-hit.sp{border-color:#ffe08a;box-shadow:0 0 18px #ffb400}
-.fun-hit.anim.on .fun-fill{animation:funFill .45s .55s ease-out both}
-.fun-hit.anim.on .fun-lag{animation:funLag .7s .75s ease-out both}
-.fun-hit.anim.on .fun-dmg{animation:funDmg 1.3s .5s ease-out both}
-.fun-hit.anim.on .fun-bar{animation:funShake .3s .5s both}
-.fun-hit.anim.sp .fun-sp{animation:funSp .7s .35s cubic-bezier(.2,1.6,.4,1) both}
-.fun-hit.anim.sp::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff 0,#ffd166 30%,transparent 70%);opacity:0;animation:funFlash .6s .4s ease-out}
-.fun-hit.anim .fun-kill{animation:funSp .5s 1s both}
-@keyframes funFill{from{width:var(--p0)}to{width:var(--p1)}}
-@keyframes funLag{from{width:var(--p0)}40%{width:var(--p0)}to{width:var(--p1)}}
-@keyframes funDmg{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1;transform:translateY(-6px) scale(1.25)}60%{opacity:1;transform:translateY(-14px) scale(1)}100%{opacity:.9;transform:translateY(-22px)}}
-@keyframes funShake{0%,100%{transform:none}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-@keyframes funSp{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:scale(1)}}
-@keyframes funFlash{0%{opacity:.9}100%{opacity:0}}
-.fun-hit.anim.on .fun-fill,.fun-hit.anim.on .fun-lag{width:var(--p1)}
-
 /* ホーム */
 .fun-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#1f3157;border:2px solid #394a85;color:#fff;text-align:left;font:inherit}
-.fun-row.streak{border-color:#ff9d4d}
+.fun-line{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 2px;padding:6px 10px;border-radius:10px;background:rgba(255,157,77,.14);border:1px solid #ff9d4d;font-size:13px;font-weight:800;color:#fff;line-height:1.4;gap:4px 10px}
+.fun-line span{white-space:nowrap}.fun-line i{font-style:normal;font-weight:700;color:#cfe0ff}.fun-line i.ok{color:#9ff0b4}
+.rs-bonusrow.gacha .rs-brt{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.rs-bonusrow.gacha .rs-gnext{display:flex;flex-wrap:wrap;gap:0 10px;font-size:12px;font-weight:700;color:#cfe0ff}
+.rs-bonusrow.gacha .rs-gnext span{white-space:nowrap}
 .fun-row.chest.ready{border-color:#ffd166;background:linear-gradient(#5a3f00,#2f2200);cursor:pointer;animation:funPulse 1.6s ease-in-out infinite}
 .fun-row.chest.wait{opacity:.92}
 .fun-ic{font-size:26px}
