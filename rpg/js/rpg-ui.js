@@ -135,8 +135,10 @@
       try { RPG.toastGain(gain); } catch (e) {}
     }
   }
-  RPG.onAnswer = function (q, ok, rid, S) {
+  RPG.onAnswer = function (q, ok, rid, S, extra) {
     if (!S || !RPG.ok) return;
+    const en0 = RPG.save.active && RPG.save.active.battle && RPG.save.active.battle.enemy, hp0 = en0 ? en0.hp : null;
+    try { if (RPG.fun) RPG.fun.before(q, ok, rid, S, extra); } catch (e) { if (root.console) console.error('fun.before', e); }   // れんぞく日数・リベンジ・スタンプ（rpg-play-ui.js）
     const mama = /\/mama\.html$/.test(root.location.pathname) || PARAMS.get('mama') === '1';
     if (mama && Array.isArray(C.ensureGacha(RPG.save).mamaStudyReceipts) && C.ensureGacha(RPG.save).mamaStudyReceipts.includes(rid)) return;
     if (!S.rpg) { if (mama) mamaStudyGain(q, ok, rid, S); return; }
@@ -145,6 +147,7 @@
     if (r.ignored) { if (mama) mamaStudyGain(q, ok, rid, S); return; }
     if (!rv) S.lastOrigin = r.origin;
     RPG.lastGain = r.gain; RPG.persist();
+    try { if (RPG.fun) RPG.fun.after(r, ok, hp0); } catch (e) { if (root.console) console.error('fun.after', e); }   // 正誤画面の HP ゲージ・ダメージ数字用
     try { const shown = RPG.onGain && RPG.onGain(r.gain, { q, ok: !!ok, S }); if (!shown) RPG.toastGain(r.gain); } catch (e) { try { RPG.toastGain(r.gain); } catch (e2) {} }   // 正解の演出は rpg-boost.js。まちがい・わかんないは小さな表示
     const st = RPG.save.active && RPG.save.active.battle.status;
     const final = !!ok && S.idx === S.queue.length - 1;   // 最後の問題の正解：結果画面へ移る前の短い最終演出（0.5秒以内）

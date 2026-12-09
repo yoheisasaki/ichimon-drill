@@ -264,6 +264,7 @@
   };
 
   const VIEWS = {}, AFTER = {};
+  RPG.screenKit = { VIEWS, AFTER, ROOT_OF, PARENT, frame: (...a) => frame(...a), heroCv: (...a) => heroCv(...a), paintHeroes: (...a) => paintHeroes(...a), rerender: () => rerender(), go: (...a) => go(...a) };   // rpg-play-ui.js が画面を足すための口
 
 
   // ---------- マイワールド（ペット8種類、最大3匹同行、探検） ----------

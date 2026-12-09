@@ -168,7 +168,8 @@ function replayKidAttempts(attempts) {
     const t = String(a[0] || ''), day = t.slice(0, 10);
     const chk = x.due || plusDays(x.t.slice(0, 10), CHECK_AFTER_DAYS);
     if (a[1] === 'c') {
-      const verifying = x.w > 0 && x.s >= MASTER && !x.verified && !!chk && day >= chk;
+      const prevWrong = x.l === 'x';   // リベンジ判定：直前の結果が「まちがい」だったか（更新前に見る）
+  const verifying = x.w > 0 && x.s >= MASTER && !x.verified && !!chk && day >= chk;
       x.c++; x.s++; x.l = 'o';
       if (verifying) { x.verified = true; x.due = ''; }
       else if (x.w > 0 && x.s === MASTER && !x.verified) x.due = plusDays(day, CHECK_AFTER_DAYS);
@@ -1751,7 +1752,7 @@ function record(q, ok, picked, skipped) {
   if (window.RPG && RPG.lifeSync) RPG.lifeSync(stats,day,todaySolved());
   // ママ・風助とも、正解した1問につきペットのエサ購入ポイントを1付与。
   if (ok && window.RPG && RPG.earnFoodPoint) RPG.earnFoodPoint(row.rid);
-  if (window.RPG) RPG.onAnswer(q, ok, row.rid, S);
+  if (window.RPG) RPG.onAnswer(q, ok, row.rid, S, { prevWrong });
   refreshAnsweredProgress();
 }
 let sending = false;

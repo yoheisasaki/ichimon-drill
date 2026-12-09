@@ -17,7 +17,7 @@
     const st = p.streak = (p.streak && typeof p.streak === 'object') ? p.streak : {};
     st.days = +st.days || 0; st.best = +st.best || 0; st.last = typeof st.last === 'string' ? st.last : ''; st.restWeek = typeof st.restWeek === 'string' ? st.restWeek : ''; st.restedDay = typeof st.restedDay === 'string' ? st.restedDay : ''; st.broke = +st.broke || 0;
     const ch = p.chest = (p.chest && typeof p.chest === 'object') ? p.chest : {};
-    ch.placed = typeof ch.placed === 'string' ? ch.placed : ''; ch.opened = +ch.opened || 0;
+    ch.placed = typeof ch.placed === 'string' ? ch.placed : ''; ch.last = typeof ch.last === 'string' ? ch.last : ''; ch.opened = +ch.opened || 0;
     p.stamps = (p.stamps && typeof p.stamps === 'object') ? p.stamps : {};
     const rv = p.revenge = (p.revenge && typeof p.revenge === 'object') ? p.revenge : {};
     rv.n = +rv.n || 0; rv.seen = Array.isArray(rv.seen) ? rv.seen : [];
@@ -61,11 +61,14 @@
 
   // ---------- あしたの朝ひらく宝箱 ----------
   // 1日20問（rpg-core の DAILY_GOAL）に届いた日に置く。日付が変わったあと開けられる。中身は既存の落とし物の範囲（コイン袋・エサ・券のかけら）
-  function placeChest(s, ms) {
-    const ch = ensure(s).play.chest, k = today(s, ms);
-    if (ch.placed) return false;
-    ch.placed = k; return true;
+  function placeChestAt(s, k) {
+    const ch = ensure(s).play.chest;
+    if (ch.placed || ch.last === k) return false;   // 置いたままの箱があるとき・同じ日に開け終わったあとは置かない
+    ch.placed = ch.last = k; return true;
   }
+  const placeChest = (s, ms) => placeChestAt(s, today(s, ms));
+  // 日次ゴール（20問）に届いていれば、その日の箱を置く（回答のあと・ホームを開いたときに呼ぶ。何度呼んでも1日1個）
+  function syncChest(s) { const g = C.ensureGacha(s); return !!(g.day && g.day.goal && g.day.key && placeChestAt(s, g.day.key)); }
   function chestState(s, ms) {
     const ch = ensure(s).play.chest; if (!ch.placed) return 'none';
     return dayNum(today(s, ms)) > dayNum(ch.placed) ? 'ready' : 'waiting';
@@ -128,5 +131,5 @@
     return ev;
   }
 
-  return { SPECIAL_EVERY, SPECIAL_FRAC, STAMP_AT, ensure, dayNum, keyOf, weekOf, touchStreak, streakView, placeChest, chestState, openMorningChest, unitKey, unitStats, tierOf, syncStamps, stampTier, revenge, shinyIds, special };
+  return { SPECIAL_EVERY, SPECIAL_FRAC, STAMP_AT, ensure, dayNum, keyOf, weekOf, touchStreak, streakView, placeChest, syncChest, chestState, openMorningChest, unitKey, unitStats, tierOf, syncStamps, stampTier, revenge, shinyIds, special };
 });
