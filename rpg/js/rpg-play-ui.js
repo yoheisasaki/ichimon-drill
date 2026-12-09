@@ -16,7 +16,10 @@
     if (!doc.body) return;
     let box = doc.getElementById('funToasts'); if (!box) { box = doc.createElement('div'); box.id = 'funToasts'; box.setAttribute('aria-live', 'polite'); doc.body.appendChild(box); }
     const el = doc.createElement('div'); el.className = 'fun-toast ' + (cls || ''); el.innerHTML = html; if (delay && !reduce()) el.style.animationDelay = delay + 'ms';
-    box.appendChild(el); setTimeout(() => { try { el.remove(); } catch (e) { } }, (delay || 0) + 2200);
+    box.appendChild(el);
+    // 正誤画面などが最前面（top layer）で出ていても見えるよう、popover にして毎回いちばん上へ出し直す
+    try { if (box.showPopover) { box.setAttribute('popover', 'manual'); if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); } } catch (e) { }
+    setTimeout(() => { try { el.remove(); } catch (e) { } }, (delay || 0) + 2200);
   }
   FUN.toast = toast;
 
@@ -168,7 +171,7 @@
     if (!d.pets.length) { g.fillStyle = '#9fb4e8'; g.font = '600 24px sans-serif'; g.fillText('まだ いないよ', 150, 790); }
     // きろく
     g.textAlign = 'center'; const cells = [['🔥', d.days + '日', 'れんぞく'], ['⚔️', d.rev + '回', 'リベンジ'], ['🏅', d.gold + 'こ', '金スタンプ']];
-    cells.forEach((c, i) => { const x = 60 + i * 200 + 100 - 10; g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(60 + i * 200, 835, 180, 90); g.fillStyle = '#fff'; g.font = '900 30px sans-serif'; g.fillText(c[0] + ' ' + c[1], x, 880); g.fillStyle = '#9fb4e8'; g.font = '600 22px sans-serif'; g.fillText(c[2], x, 912); });
+    cells.forEach((c, i) => { const x = 60 + i * 200 + 100 - 10; g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(60 + i * 200, 822, 180, 88); g.fillStyle = '#fff'; g.font = '900 30px sans-serif'; g.fillText(c[0] + ' ' + c[1], x, 866); g.fillStyle = '#9fb4e8'; g.font = '600 22px sans-serif'; g.fillText(c[2], x, 897); });
   }
   K.VIEWS.card = function () {
     const s = RPG.save;

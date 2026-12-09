@@ -290,7 +290,7 @@
         if (ti >= 2) rays.classList.add('on'); cur.tTier = Math.round(performance.now() - t0);
         snd(ti >= 3 ? 'ssr' : ti === 2 ? 'rare' : 'kira'); if (ti >= 3) flashAt(true);
         if (ti >= 2 && !rm) { const h = confetti(ti === 4 ? 44 : ti === 3 ? 30 : 14, '50%', 330, ti === 4 ? 240 : 190, 120), w = doc.createElement('div'); w.innerHTML = h; while (w.firstChild) fx.appendChild(w.firstChild); }
-        q('#gTop').innerHTML = '<div class="gtier" style="position:absolute;left:0;right:0;top:56px">' + ttl(esc(r.tier) + '！', ti >= 4 ? 'rb big' : ti === 3 ? 'ssr big' : ti === 2 ? 'sr big' : 'r big') + (r.shiny ? '<div class="gshiny">✨ かがやき！ ✨</div>' : '') + '</div>';
+        q('#gTop').innerHTML = '<div class="gtier" style="position:absolute;left:0;right:0;top:' + (r.shiny ? 4 : 56) + 'px">' + ttl(esc(r.tier) + '！', ti >= 4 ? 'rb big' : ti === 3 ? 'ssr big' : ti === 2 ? 'sr big' : 'r big') + (r.shiny ? '<div class="gshiny">✨ かがやき！ ✨</div>' : '') + '</div>';
         sc.at(rm ? 0 : 150, () => cap.classList.add('gone'));
       }
       function showCard() {
