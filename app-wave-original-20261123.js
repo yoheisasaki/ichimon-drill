@@ -969,7 +969,10 @@ function expHtml(q) {
   }
   if (!t && !im && !soundGuide && !basinCompare) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  const haikuText = q.id === 'sha-20261208-12-33' ? (() => {
+  const haikuText = q.id === 'sha-20261208-12-35' ? (() => {
+    const b = v => '<strong style="font-family:system-ui,Hiragino Sans,sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr(v,q)+'</strong>';
+    return '<section style="text-align:left;line-height:1.8"><p style="margin:6px 0 14px">'+b('会津さざえ堂の中')+'<br>'+qr('木でできた、',q)+b('らせん状の通路')+qr('になっているよ。',q)+'</p><p style="margin:12px 0">'+b('上る道と下る道が別々')+'<br>'+qr('上る人と下る人が',q)+b('すれちがわない')+qr('、めずらしいつくりのお堂だよ。',q)+'</p>'+foodFigure('https://www.aizukanko.com/image/rendering/attraction_image/1893/trim.1180/3/2?v=80cfdb055367351448a51a5de1e56e2b92710c35','お堂の中：らせん状の木の通路','https://www.aizukanko.com/spot/138','会津若松観光ナビ')+'</section>';
+    })() : q.id === 'sha-20261208-12-33' ? (() => {
     const b = v => '<strong style="font-family:system-ui,Hiragino Sans,sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr(v,q)+'</strong>';
     return '<section style="line-height:1.9;text-align:left;font-weight:400"><p style="margin:4px 0 14px">'+b('{会津若松城|あいづわかまつじょう}')+qr('の別名は',q)+b('{鶴ヶ城|つるがじょう}')+qr('だよ。',q)+'</p><div style="margin:8px 0">'+b('お城と県名をセットで覚えよう！')+'</div>'+[
       ['{鶴ヶ城|つるがじょう}（会津若松城）','{福島県|ふくしまけん}'],
