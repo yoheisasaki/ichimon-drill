@@ -1622,7 +1622,7 @@ function answerInput(text) {
   showAnswerFeedback(q, ok, skipped);
 }
 // 効果音：rpg-sound.js の音（設定のオン・オフに従う）。鳴らせなくても答える操作は変えない
-function sfx(n, wait) { try { if (!MAMA && window.RPG && RPG.sound) { if (wait) setTimeout(() => { try { RPG.sound.play(n); } catch (e) {} }, wait); else RPG.sound.play(n); } } catch (e) {} }
+function sfx(n, wait) { try { if (window.RPG && RPG.sound) { if (wait) setTimeout(() => { try { RPG.sound.play(n); } catch (e) {} }, wait); else RPG.sound.play(n); } } catch (e) {} }
 // 選択式：タップは「選ぶ」だけ（選び直せる）。「けってい」を押したら判定する
 function pickChoice(i) {
   if (S.locked) return;
