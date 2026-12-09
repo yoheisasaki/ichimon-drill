@@ -969,7 +969,16 @@ function expHtml(q) {
   }
   if (!t && !im && !soundGuide && !basinCompare) return '';
   const fig = im ? '<figure style="margin:12px 0 4px"><img src="' + im.src + '?v=20261120-1" alt="' + im.alt + '" loading="eager" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto;border-radius:12px;background:#fff"><figcaption style="text-align:center;font-size:13px;color:#555;margin-top:5px">図で位置を確認してみよう</figcaption></figure>' : '';
-  const haikuText = ['sha-20261208-12-34','sha-20261208-12-84','sha-20261208-12-85'].includes(q.id)
+  const haikuText = q.id === 'sha-20261208-12-83' ? (() => {
+    const b = v => '<strong style="font-family:system-ui,Hiragino Sans,sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr(v,q)+'</strong>';
+    return '<section style="line-height:1.8;text-align:left">'+
+      '<div style="font-family:system-ui,Hiragino Sans,sans-serif;font-size:1.2em;font-weight:800;text-align:center;line-height:1.9;margin:8px 0 18px;padding:12px;border:1px solid currentColor;border-radius:10px">'+qr('{五月雨|さみだれ}を',q)+'<br>'+qr('あつめて早し',q)+'<br>'+qr('{最上川|もがみがわ}',q)+'</div>'+
+      '<p style="margin:14px 0">'+b('だれが・どこで？')+'<br>'+b('{松尾芭蕉|まつおばしょう}')+qr('が『おくのほそ道』の旅で、山形県の最上川をよんだ夏の俳句。',q)+'</p>'+
+      '<p style="margin:14px 0">'+b('句の意味')+'<br>'+qr('{梅雨|つゆ}の雨をたくさん集めて、',q)+b('最上川がものすごい勢いで流れている')+qr('なあ。',q)+'</p>'+
+      '<p style="margin:14px 0">'+b('言葉の意味')+'<br>'+b('{五月雨|さみだれ}')+'：'+qr('梅雨のころに降る雨。',q)+'<br>'+b('早し')+'：'+qr('川の流れが速いこと。',q)+'</p>'+
+      '<p style="margin:14px 0">'+b('{季語|きご}')+'<br>'+b('{五月雨|さみだれ}＝夏')+'</p>'+
+      '<p style="margin:14px 0">'+b('覚えておこう')+'<br>'+qr('最上川は',q)+b('日本三大{急流|きゅうりゅう}の一つ。')+qr(' 川の流れの速さや力強さが伝わる句だね。',q)+'</p></section>';
+    })() : ['sha-20261208-12-34','sha-20261208-12-84','sha-20261208-12-85'].includes(q.id)
     ? '<section style="line-height:1.85;text-align:left">'+
       '<div style="font-size:1.2em;font-family:system-ui,\'Hiragino Sans\',sans-serif;font-weight:800;line-height:1.9;text-align:center;margin:8px 0 16px;padding:12px;border:1px solid currentColor;border-radius:10px">'+qr('{閑さ|しずかさ}や',q)+'<br>'+qr('岩にしみ入る',q)+'<br>'+qr('{蝉|せみ}の声',q)+'</div>'+
       '<p style="margin:10px 0"><strong style="font-family:system-ui,\'Hiragino Sans\',sans-serif;font-weight:800;color:#173e65;font-synthesis:weight">'+qr('だれが・どこで？',q)+'</strong><br>'+qr('{松尾芭蕉|まつおばしょう}が山形県の{立石寺|りっしゃくじ}（山寺）でよんだ{俳句|はいく}。',q)+'</p>'+
